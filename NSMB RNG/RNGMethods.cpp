@@ -3,17 +3,6 @@
 #include "RNGMethods.h"
 #include "types.h"
 
-uint nsmbStep(uint v)
-{
-	ulong r = ((ulong)0x0019660D * v + (uint)0x3C6EF35F);
-	return (r + (r >> 32)) & 0xffffffff;
-}
-uint nsmbStepP(uint* v)
-{
-	ulong r = ((ulong)0x0019660D * *v + (uint)0x3C6EF35F);
-	*v = (r + (r >> 32)) & 0xffffffff;
-	return *v;
-}
 
 int standardRNG(uint preStepRNG, int exclusiveMaxValue)
 {

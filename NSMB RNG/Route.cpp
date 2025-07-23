@@ -10,7 +10,8 @@ void StateList::Do(void (*funcPtr)(uint, std::vector<uint>&))
 	int nextProgressReport = 0x10000;
 	std::cout << std::hex;
 
-	std::vector<uint> resultList = MakeStateList();
+	std::vector<uint> resultList;
+	resultList.reserve(0x1000);
 	for (uint i = 0; i < list.size(); i++)
 	{
 		funcPtr(list[i], resultList);
@@ -36,7 +37,7 @@ void Intro(uint v, std::vector<uint>& l)
 void Level_11_abc(uint v, std::vector<uint>& l)
 {
 	uint required = v;
-	// Load the level then die twice
+	// Load the level then die twice, each time the flying block must move left
 	const int deathCount = (STEP_LOAD_11 + 2) * 2;
 	for (int i = 0; i < deathCount; i++)
 		required = nsmbStep(required);

@@ -520,7 +520,10 @@ StateList EnumerateFromCompressed(std::string path)
 		{
 			list.list.push_back(startRNG);
 			startRNG += 5;
+			if (list.list.size() > 100) break;
 		}
+
+		if (list.list.size() > 100) break;
 	}
 
 	return list;
@@ -633,7 +636,7 @@ int main()
 	list.Do(Level_11_abc);
 
 	int end = list.list.size();
-	if (end > 100) end = 100;
+	if (end > 10) end = 10;
 	std::cout << std::hex;
 	for (int i = 0; i < end; i++)
 	{

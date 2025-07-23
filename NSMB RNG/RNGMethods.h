@@ -6,8 +6,17 @@
 
 const int STEPS_BRICK = 14;
 
-uint nsmbStep(uint v);
-uint nsmbStepP(uint* v);
+static inline uint nsmbStep(uint v)
+{
+	ulong r = ((ulong)0x0019660D * v + (uint)0x3C6EF35F);
+	return (r + (r >> 32)) & 0xffffffff;
+}
+static inline uint nsmbStepP(uint* v)
+{
+	ulong r = ((ulong)0x0019660D * *v + (uint)0x3C6EF35F);
+	*v = (r + (r >> 32)) & 0xffffffff;
+	return *v;
+}
 
 int postStandardRNG(uint postStepRNG, int maxValue);
 int standardRNG(uint preStepRNG, int maxValue);

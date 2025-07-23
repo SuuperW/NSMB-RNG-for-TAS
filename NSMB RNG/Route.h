@@ -25,18 +25,13 @@ struct RouteDefinition
 	std::vector<int (*)(int)> sections;
 };
 
-static inline std::vector<uint> MakeStateList()
-{
-	return std::vector<uint>(0x10000);
-}
-
 class StateList
 {
 public:
 	std::vector<uint> list;
 	StateList()
 	{
-		list = MakeStateList();
+		list.reserve(0x1000);
 	}
 
 	void Do(void (*funcPtr)(uint, std::vector<uint>&));
