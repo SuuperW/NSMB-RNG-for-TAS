@@ -7,7 +7,7 @@
 
 static const int STEP_LOAD_11 = 745;
 
-const extern byte* valueToBits;
+extern byte valueToBits[];
 const int UNCOMPRESSED_SIZE = 0x100000000 / 8;
 
 // ???
@@ -35,6 +35,7 @@ public:
 	}
 
 	void Do(void (*funcPtr)(uint, std::vector<uint>&));
+	void DoThreaded(void (*funcPtr)(uint, std::vector<uint>&));
 };
 
 // Individual levels

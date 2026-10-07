@@ -3,7 +3,7 @@
 #include "RNGMethods.h"
 #include "types.h"
 
-void BackgroundState::startLevel()
+uint BackgroundState::startLevel(uint rng)
 {
 	inventoryStepper = 0;
 	inventoryTimer = standardRNG(rng, 90);
@@ -17,6 +17,7 @@ void BackgroundState::startLevel()
 
 	// inventory RNG has 74 frames before the IGT starts
 	frameCount = -74;
+	return rng;
 }
 
 /// <summary>
@@ -41,39 +42,44 @@ void BackgroundState::beginRemoveInventory()
 	inventoryTimer = 5;
 }
 
-void BackgroundState::advanceState()
+uint BackgroundState::advanceState(uint rng)
 {
 	if (hasBackgroundRNG && frameCount >= 0)
-		advanceBGState();
+		rng = advanceBGState(rng);
 
 	if (inventoryOccupied)
-		advanceInventoryState();
+		rng = advanceInventoryState(rng);
 
 	frameCount++;
+	return rng;
 }
 
-void BackgroundState::advanceMultiple(int frames)
+uint BackgroundState::advanceMultiple(uint rng, int frames)
 {
 	if (frameCount < 0)
 	{
 		if (frames > -frameCount)
 		{
 			frames += frameCount;
-			advanceMultiplePreBackground(-frameCount);
+			rng = advanceMultiplePreBackground(-frameCount, rng);
 		}
 		else
 		{
-			advanceMultiplePreBackground(frames);
-			return;
+			rng = advanceMultiplePreBackground(frames, rng);
+			return rng;
 		}
 	}
 	
-	advanceMultipleWithBackground(frames);
+	return advanceMultipleWithBackground(frames, rng);
+}
+uint BackgroundState::advanceUntil(uint rng, int frameCount)
+{
+	return this->advanceMultiple(rng, frameCount - this->frameCount);
 }
 
 int BackgroundState::getFrames() { return frameCount; }
 
-void BackgroundState::advanceInventoryState()
+uint BackgroundState::advanceInventoryState(uint rng)
 {
 	const int timerAtStep[] = { 2, 2, 2, -1, 5, 0, 21, -1, 5, -1 };
 	if (inventoryTimer == 0)
@@ -93,8 +99,9 @@ void BackgroundState::advanceInventoryState()
 	}
 	else
 		inventoryTimer--;
+	return rng;
 }
-void BackgroundState::advanceBGState()
+uint BackgroundState::advanceBGState(uint rng)
 {
 	for (int i = 0; i < 4; i++)
 	{
@@ -115,6 +122,7 @@ void BackgroundState::advanceBGState()
 		else
 			backgroundTimers[i]--;
 	}
+	return rng;
 }
 
 /// <summary>
@@ -181,12 +189,12 @@ int BackgroundState::timeToNextRNG()
 		return bgMin;
 }
 
-void BackgroundState::advanceMultiplePreBackground(int frames)
+uint BackgroundState::advanceMultiplePreBackground(int frames, uint rng)
 {
 	if (!inventoryOccupied)
 	{
 		frameCount += frames;
-		return;
+		return rng;
 	}
 
 	while (frames > 0)
@@ -203,13 +211,14 @@ void BackgroundState::advanceMultiplePreBackground(int frames)
 			frameCount += f;
 		}
 		// Once a timer is at 0, we use the normal advanceState to handle the steppers and RNG.
-		advanceState();
+		rng = advanceState(rng);
 
 		frames -= f + 1;
 	}
 
+	return rng;
 }
-void BackgroundState::advanceMultipleWithBackground(int frames)
+uint BackgroundState::advanceMultipleWithBackground(int frames, uint rng)
 {
 	while (frames > 0)
 	{
@@ -237,8 +246,10 @@ void BackgroundState::advanceMultipleWithBackground(int frames)
 			frameCount += f;
 		}
 		// Once a timer is at 0, we use the normal advanceState to handle the steppers and RNG.
-		advanceState();
+		rng = advanceState(rng);
 
 		frames -= f + 1;
 	}
+
+	return rng;
 }

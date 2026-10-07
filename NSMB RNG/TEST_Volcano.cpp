@@ -115,7 +115,7 @@ bool TestEruptionsForPipeAttempt5b6()
 	bg.startLevel(); // has RNG call
 	for (int i = 0; i < 921; i++) // load 8-8
 		nsmbStepP(v);
-	assert(redBlockPowerup(*v, false, true) == 1, "red block didn't give mini");
+	assert(redBlockPowerup(*v, false, true).powerup == 1, "red block didn't give mini");
 	nsmbStepP(v);
 
 	// set up simulators
@@ -348,7 +348,7 @@ bool TestRockCollectionsDoNotUseRNGOnDeactivationFrame()
 	bg.startLevel(); // has RNG call
 	for (int i = 0; i < 921; i++) // load 8-8
 		nsmbStepP(v);
-	assert(redBlockPowerup(*v, false, true) == 1, "red block didn't give mini");
+	assert(redBlockPowerup(*v, false, true).powerup == 1, "red block didn't give mini");
 	nsmbStepP(v);
 
 	// set up simulators
@@ -457,7 +457,7 @@ bool TestHitWalkingBomb_NotImplemented()
 	bg.startLevel(); // has RNG call
 	for (int i = 0; i < 921; i++) // load 8-8
 		nsmbStepP(v);
-	assert(redBlockPowerup(*v, false, true) == 1, "red block didn't give mini");
+	assert(redBlockPowerup(*v, false, true).powerup == 1, "red block didn't give mini");
 	nsmbStepP(v);
 
 	// set up simulators

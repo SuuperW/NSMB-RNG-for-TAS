@@ -16,7 +16,7 @@ public:
 	}
 };
 
-uint rng_calls_before_toads = 980;
+int rng_calls_before_toads = 980;
 //int phase_times[] = {1, 192, 206, 361, 80, 203, 60};
 uint phase_times[] = { 1, 193, 399, 760, 840, 1043, 1103 };
 

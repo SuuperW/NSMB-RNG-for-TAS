@@ -2,6 +2,7 @@
 #include <fstream>
 #include <string>
 
+#include "EventChecks.hpp"
 #include "Route.h"
 #include "RNGMethods.h"
 #include "SimpleBackgroundState.h"
@@ -18,6 +19,24 @@ bool fileExists(std::string file)
 	bool good = ifs.good();
 	ifs.close();
 	return good;
+}
+
+std::vector<uint> readHexFile(const std::string& filename)
+{
+	std::ifstream file(filename);
+	std::vector<uint> numbers;
+
+	if (!file)
+		throw std::runtime_error("Failed to open file: " + filename);
+
+	std::string line;
+	while (std::getline(file, line))
+	{
+		if (line.empty()) continue;
+		numbers.push_back(std::stoul(line, nullptr, 16));
+	}
+
+	return numbers;
 }
 
 bool createUncompressedFileAll1Steps(std::string path)
@@ -96,22 +115,6 @@ int compressAll1Steps(std::string pathUncompressed, std::string pathCompressed)
 	return 0;
 }
 
-bool doesStateGiveBlue(uint rng)
-{
-	// First, the two red blocks must move
-	if (standardRNG(rng, 2) != 0)
-		return false;
-	rng = nsmbStep(rng);
-	if (standardRNG(rng, 3) != 1)
-		return false;
-	rng = nsmbStep(rng);
-	// Then, load 1-2 and wait until red ? spawns.
-	// Fortunately, the red ? spawns 2 frames before earliest possible RNG-ed BG call.
-	for (int i = 0; i < 2554; i++)
-		rng = nsmbStep(rng);
-
-	return (redBlockPowerup(rng, false, false) & 0x7) == ENEMY_POWERUP_SHELL;
-}
 int createFile12Blue(std::string path12Blue, std::string pathSingleStep)
 {
 	if (fileExists(path12Blue))
@@ -158,7 +161,7 @@ int createFile12Blue(std::string path12Blue, std::string pathSingleStep)
 			// Record all results from here to +4 that would give blue shell in 1-2
 			for (int j = 0; j < 4; j++)
 			{
-				if (doesStateGiveBlue(rng))
+				if (doesStateGiveBlueFor12_100(rng))
 					bits[rng >> 3] = bits[rng >> 3] | valueToBits[rng & 7];
 				rng++;
 			}
@@ -239,7 +242,7 @@ bool doesStateGiveBlue13(uint rng)
 	for (int i = 0; i < 532; i++)
 		rng = nsmbStep(rng);
 
-	return (redBlockPowerup(rng, true, false) & 0x7) == ENEMY_POWERUP_SHELL;
+	return redBlockPowerup(rng, true, false).powerup == ENEMY_POWERUP_SHELL;
 }
 int from11EndTo12End(std::string path12End, std::string path11End)
 {
@@ -520,13 +523,41 @@ StateList EnumerateFromCompressed(std::string path)
 		{
 			list.list.push_back(startRNG);
 			startRNG += 5;
-			if (list.list.size() > 100) break;
+			//if (list.list.size() > 100) break;
 		}
 
-		if (list.list.size() > 100) break;
+		//if (list.list.size() > 100) break;
 	}
 
 	return list;
+}
+void compressPlainListToFile(std::vector<uint>& list, std::string path)
+{
+	std::ofstream ofs(path, std::ios::binary);
+	uint lastValue = list[0];
+	ofs.write((char*)&lastValue, sizeof(uint));
+	int count = 0;
+	for (uint i = 1; i < list.size(); i++)
+	{
+		uint v = list[i];
+		if (v == lastValue + 5)
+			count++;
+		else
+		{
+			// Write count
+			ofs.write((char*)&count, sizeof(int));
+			// Write next value
+			ofs.write((char*)&v, sizeof(uint));
+			// Reset count
+			count = 0;
+		}
+		lastValue = v;
+	}
+	// Write the last count
+	ofs.write((char*)&count, sizeof(int));
+
+	//bool ofsGood = ofs.good();
+	ofs.close();
 }
 
 void PrintState(SimpleBackgroundState& bg, VolcanoSimulator& vm)
@@ -576,7 +607,7 @@ void InteractiveVolcano(uint initial, std::string pathMarioCamData)
 	bg.startLevel(); // has RNG call
 	for (int i = 0; i < 921; i++) // load 8-8
 		nsmbStepP(v);
-	if (redBlockPowerup(*v, false, true) != 1) // mini
+	if (redBlockPowerup(*v, false, true).powerup != 1) // mini
 		throw "no mini";
 	nsmbStepP(v);
 
@@ -625,23 +656,24 @@ void GoBackwards()
 		std::cout << (int)b[0] << ", " << (int)b[1] << ", " << (int)b[2] << ", " << (int)b[3] << "\n";
 	}
 }
-int main()
+int main100()
 {
 	// TEST
 	//while (true)
 	//	GoBackwards();
 
 	StateList list = EnumerateFromCompressed(basePath + "compressedSingleStep.bin");
-	list.Do(Intro);
-	list.Do(Level_11_abc);
+	list.DoThreaded(Intro);
+	compressPlainListToFile(list.list, "compressedAfterIntro.bin");
+	//list.Do(Level_11_abc);
 
-	int end = list.list.size();
-	if (end > 10) end = 10;
-	std::cout << std::hex;
-	for (int i = 0; i < end; i++)
-	{
-		std::cout << list.list[i] << "\n";
-	}
+	//int end = list.list.size();
+	//if (end > 10) end = 10;
+	//std::cout << std::hex;
+	//for (int i = 0; i < end; i++)
+	//{
+	//	std::cout << list.list[i] << "\n";
+	//}
 
 	return 0;
 
@@ -674,4 +706,60 @@ int main()
 	std::cout << std::dec;
 
 	return 0;
+}
+
+int mainAny()
+{
+	std::string path8Cycles = basePath + "cycles\\8-cycle.txt";
+	if (!fileExists(path8Cycles))
+	{
+		std::cout << "Compressed file does not exist.\n";
+		return 1;
+	}
+
+	std::vector<uint> cycles = readHexFile(path8Cycles);
+
+	for (int i = 0; i < cycles.size(); i++)
+	{
+		uint startingRng = cycles[i];
+		bool cycleWorks = true;
+		std::vector<int> workingStates[std::size(allEventsAny)];
+		for (int eventIndex = 0; eventIndex <  std::size(allEventsAny); eventIndex++)
+		{
+			bool match = false;
+			uint rng = startingRng;
+			for (int r = 0; r < 8; r++)
+			{
+				if (allEventsAny[eventIndex](rng) != 0)
+				{
+					match = true;
+					workingStates[eventIndex].push_back(r);
+				}
+				rng = nsmbStep(rng);
+			}
+
+			if (!match)
+			{
+				cycleWorks = false;
+				break;
+			}
+		}
+
+		if (cycleWorks)
+		{
+			std::cout << std::hex << startingRng << std::endl;
+			for (int eventIndex = 0; eventIndex <  std::size(allEventsAny); eventIndex++)
+			{
+				for (int j = 0; j < workingStates[eventIndex].size(); j++) std::cout << workingStates[eventIndex][j] << ' ';
+				std::cout << std::endl;
+			}
+		}
+	}
+
+	return 0;
+}
+
+int main()
+{
+	return mainAny();
 }

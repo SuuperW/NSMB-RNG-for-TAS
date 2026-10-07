@@ -5,14 +5,13 @@
 class BackgroundState
 {
 public:
-	uint rng = 0;
 	bool hasBackgroundRNG = false;
 	bool inventoryOccupied = false;
 
 	/// <summary>
 	/// This would happen before any level-specific loading RNG calls
 	/// </summary>
-	void startLevel();
+	uint startLevel(uint rng);
 
 	/// <summary>
 	/// This should be called after advanceState for the frame.
@@ -24,8 +23,9 @@ public:
 	/// </summary>
 	void beginRemoveInventory();
 
-	void advanceState();
-	void advanceMultiple(int frames);
+	uint advanceState(uint rng);
+	uint advanceMultiple(uint rng, int frames);
+	uint advanceUntil(uint rng, int frameCount);
 
 	int getFrames();
 
@@ -38,8 +38,8 @@ private:
 	int backgroundTimers[4] = { 0, 0, 0, 0 };
 	int backgroundSteppers[4] = { 0, 0, 0, 0 };
 
-	void advanceInventoryState();
-	void advanceBGState();
+	uint advanceInventoryState(uint rng);
+	uint advanceBGState(uint rng);
 
 	/// <summary>
 	/// This assumes background RNG is in use, unlike other timeTo methods.
@@ -49,7 +49,7 @@ private:
 	int timeToNextBGRNG();
 	int timeToNextRNG();
 
-	void advanceMultiplePreBackground(int frames);
-	void advanceMultipleWithBackground(int frames);
+	uint advanceMultiplePreBackground(int frames, uint rng);
+	uint advanceMultipleWithBackground(int frames, uint rng);
 };
 

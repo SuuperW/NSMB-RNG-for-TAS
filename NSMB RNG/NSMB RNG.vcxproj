@@ -132,6 +132,7 @@
       <ConformanceMode>true</ConformanceMode>
       <InlineFunctionExpansion>AnySuitable</InlineFunctionExpansion>
       <FavorSizeOrSpeed>Speed</FavorSizeOrSpeed>
+      <LanguageStandard>stdcpp20</LanguageStandard>
     </ClCompile>
     <Link>
       <SubSystem>Console</SubSystem>
@@ -142,11 +143,13 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="BackgroundState.cpp" />
+    <ClCompile Include="EventChecks.cpp" />
     <ClCompile Include="NSMB RNG.cpp" />
     <ClCompile Include="RNGMethods.cpp" />
     <ClCompile Include="RNGStateFinder88.cpp" />
     <ClCompile Include="Route.cpp" />
     <ClCompile Include="SimpleBackgroundState.cpp" />
+    <ClCompile Include="Simulator.cpp" />
     <ClCompile Include="TEST_BackgroundState.cpp" />
     <ClCompile Include="TEST_Volcano.cpp" />
     <ClCompile Include="ToadsState.cpp" />
@@ -154,10 +157,13 @@
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="BackgroundState.h" />
+    <ClInclude Include="EventChecks.hpp" />
+    <ClInclude Include="loads.hpp" />
     <ClInclude Include="RNGMethods.h" />
     <ClInclude Include="RNGStateFinder88.h" />
     <ClInclude Include="Route.h" />
     <ClInclude Include="SimpleBackgroundState.h" />
+    <ClInclude Include="Simulator.hpp" />
     <ClInclude Include="ToadsState.h" />
     <ClInclude Include="types.h" />
     <ClInclude Include="Volcano.h" />

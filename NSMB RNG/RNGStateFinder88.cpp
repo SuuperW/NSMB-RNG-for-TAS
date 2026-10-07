@@ -12,7 +12,7 @@
 bool fileExists(std::string file);
 int bitfieldToList(byte* bitfield, std::string pathList);
 
-extern const byte* valueToBits;// = new byte[]{ 0x01, 0x02, 0x04, 0x08, 0x10, 0x20, 0x40, 0x80 };
+const byte valueToBits[] = {0x01, 0x02, 0x04, 0x08, 0x10, 0x20, 0x40, 0x80};
 const int UNCOMPRESSED_SIZE = 0x100000000 / 8;
 
 int from12EndTo87End(std::string path87End, std::string path12End)
@@ -271,7 +271,7 @@ uint isGoodToPipe(uint initial, VMExternals* mcdata)
 	bg.startLevel(); // has RNG call
 	for (int i = 0; i < 921; i++) // load 8-8
 		nsmbStepP(v);
-	if (redBlockPowerup(*v, false, true) != 1) // mini
+	if (redBlockPowerup(*v, false, true).powerup != 1) // mini
 	{
 		delete v; return 0;
 	}

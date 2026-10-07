@@ -6,10 +6,10 @@
 
 namespace fullyEmulated
 {
-int getPtrToMarioOrLuigi(int id)
+int* getPtrToMarioOrLuigi(int id)
 {
 	// placeholder while decompiling
-	return 0;
+	return NULL;
 }
 int findActorByType(int t, int startFromObj)
 {
@@ -174,11 +174,11 @@ void SpawnForegroundRock(VolcanoRocks volcanoRocksObj, uint rockId)
 
 
 	// Set rock's X location
-	int marioPtr = getPtrToMarioOrLuigi(rocks.playerId);
-	int marioXVel = *(int*)(marioPtr + 0xd0);
-	rocks.rockPosition[rockId].x = *(int*)(camXPtr + rocks.playerId * 4) + marioXVel * 0x20;
+	int* marioPtr = getPtrToMarioOrLuigi(rocks.playerId);
+	int marioXVel = *(marioPtr + 0x34);
+	rocks.rockPosition[rockId].x = 0; // *(int*)(camXPtr + rocks.playerId * 4) + marioXVel * 0x20;
 	rocks.rockPosition[rockId].x += positions[rocks.positionPattern * 10 + rockId] * 0x10000;
-	rocks.rockPosition[rockId].y = rockSize - *(int*)(camYPtr + rocks.playerId * 4);
+	rocks.rockPosition[rockId].y = 0; //rockSize - *(int*)(camYPtr + rocks.playerId * 4);
 
 	uint rockX = rocks.rockPosition[rockId].x;
 	int flagpole = findActorByType(flagpoleType, 0);

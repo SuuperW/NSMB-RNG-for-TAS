@@ -1,13 +1,16 @@
+#include <vector>
+#include <future>
+
 #include "Route.h"
 #include "RNGMethods.h"
 #include "ToadsState.h"
 #include "types.h"
 
-const byte* valueToBits = new byte[]{ 0x01, 0x02, 0x04, 0x08, 0x10, 0x20, 0x40, 0x80 };
+byte valueToBits[] = {0x01, 0x02, 0x04, 0x08, 0x10, 0x20, 0x40, 0x80};
 
 void StateList::Do(void (*funcPtr)(uint, std::vector<uint>&))
 {
-	int nextProgressReport = 0x10000;
+	uint nextProgressReport = 0x1000000;
 	std::cout << std::hex;
 
 	std::vector<uint> resultList;
@@ -19,12 +22,80 @@ void StateList::Do(void (*funcPtr)(uint, std::vector<uint>&))
 		// Progress report
 		if (i > nextProgressReport)
 		{
-			std::cout << nextProgressReport << "\n";
-			nextProgressReport += 0x10000;
+			std::cout << (nextProgressReport >> 24) << "\n";
+			nextProgressReport += 0x1000000;
 		}
 	}
 
 	std::swap(list, resultList);
+}
+
+void StateList::DoThreaded(void (*funcPtr)(uint, std::vector<uint>&)) {
+	const size_t threadCount = 12;
+	const size_t totalSize = list.size();
+	const size_t blockSize = (totalSize + threadCount - 1) / threadCount; // handles non-divisible sizes
+
+	std::vector<std::thread> threads;
+	std::vector<std::vector<uint>> partialResults(threadCount);
+
+	int nextProgressReport = 0x100000;
+	std::cout << std::hex;
+
+	for (size_t t = 0; t < threadCount; ++t) {
+		threads.emplace_back([&, t]() {
+			size_t start = t * blockSize;
+			size_t end = std::min(start + blockSize, totalSize);
+
+			std::vector<uint> localVec;
+			localVec.reserve(0x100);
+
+			for (size_t i = start; i < end; ++i) {
+				funcPtr(list[i], localVec);
+
+				// Progress report
+				if (t == 0 && i > nextProgressReport)
+				{
+					std::cout << ((float)(i - start) / (end - start)) << "\n";
+					nextProgressReport += 0x100000;
+				}
+			}
+
+			partialResults[t] = std::move(localVec);
+		});
+	}
+
+	// Join threads, get total count
+	size_t total = 0;
+	for (int i = 0; i < threadCount; i++) {
+		std::thread& thread = threads[i];
+		thread.join();
+		total += partialResults[i].size();
+	}
+
+	// Merge all partial results
+	std::vector<uint> resultList;
+	resultList.reserve(total);
+	for (const auto& vec : partialResults) {
+		resultList.insert(resultList.end(), vec.begin(), vec.end());
+	}
+
+	std::swap(list, resultList);
+
+	std::sort(list.begin(), list.end());
+	// Remove duplicates
+	size_t end = list.size();
+	uint last = 0;
+	size_t newEnd = 0;
+	for (size_t i = 0; i < end; i++)
+	{
+		if (list[i] != last)
+		{
+			list[newEnd] = list[i];
+			newEnd++;
+			last = list[i];
+		}
+	}
+	list.erase(std::next(list.begin(), newEnd), list.end());
 }
 
 
