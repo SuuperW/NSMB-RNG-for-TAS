@@ -3,20 +3,30 @@
 #include "RNGMethods.h"
 #include "types.h"
 
-uint BackgroundState::startLevel(uint rng)
+uint BackgroundState::startLevel(uint rng, AreaEntryMethod entry)
 {
-	inventoryStepper = 0;
-	inventoryTimer = standardRNG(rng, 90);
+	removingInventory = false;
+	inventoryTimer = standardRNG(rng, 90) + 9;
 	rng = nsmbStep(rng);
 
 	for (int i = 0; i < 4; i++)
 	{
-		backgroundTimers[i] = 0;
-		backgroundSteppers[i] = 0;
+		backgroundTimers[i] = 25;
 	}
 
 	// inventory RNG has 74 frames before the IGT starts
-	frameCount = -74;
+	static const int loadTimes[] = {
+		-74,
+		-162, // door normal
+		-165, // door shell
+		-105, // pipe side
+		0, // pipe up small (means the pipe is above Mario)
+		-119, // pipe up big
+		0, // pipe up mini
+		-119, // pipe down big
+		0, 0, 0, 0, 0 };
+	frameCount = loadTimes[(int)entry];
+	if (frameCount == 0) throw;
 	return rng;
 }
 
@@ -27,8 +37,8 @@ void BackgroundState::beginPlaceInventory()
 {
 	if (!inventoryOccupied)
 	{
-		inventoryStepper = 8;
-		inventoryTimer = 15;
+		removingInventory = false;
+		inventoryTimer = 15 + 6;
 		inventoryOccupied = true;
 	}
 }
@@ -38,8 +48,8 @@ void BackgroundState::beginPlaceInventory()
 /// </summary>
 void BackgroundState::beginRemoveInventory()
 {
-	inventoryStepper = 4;
-	inventoryTimer = 5;
+	removingInventory = true;
+	inventoryTimer = 5 + 29;
 }
 
 uint BackgroundState::advanceState(uint rng)
@@ -77,25 +87,17 @@ uint BackgroundState::advanceUntil(uint rng, int frameCount)
 	return this->advanceMultiple(rng, frameCount - this->frameCount);
 }
 
-int BackgroundState::getFrames() { return frameCount; }
+int BackgroundState::getFrames() const { return frameCount; }
 
 uint BackgroundState::advanceInventoryState(uint rng)
 {
-	const int timerAtStep[] = { 2, 2, 2, -1, 5, 0, 21, -1, 5, -1 };
 	if (inventoryTimer == 0)
 	{
-		inventoryTimer = timerAtStep[inventoryStepper];
-		if (inventoryTimer == -1)
-		{
-			if (inventoryStepper == 7)
-				inventoryOccupied = false;
+		if (removingInventory)
+			inventoryOccupied = false;
 
-			inventoryStepper = 0;
-			inventoryTimer = standardRNG(rng, 41) + 90;
-			rng = nsmbStep(rng);
-		}
-		else
-			inventoryStepper++;
+		inventoryTimer = standardRNG(rng, 41) + 90 + 9;
+		rng = nsmbStep(rng);
 	}
 	else
 		inventoryTimer--;
@@ -107,17 +109,8 @@ uint BackgroundState::advanceBGState(uint rng)
 	{
 		if (backgroundTimers[i] == 0)
 		{
-			if (backgroundSteppers[i] == 5)
-			{
-				backgroundSteppers[i] = 0;
-				backgroundTimers[i] = standardRNG(rng, 128);
-				rng = nsmbStep(rng);
-			}
-			else
-			{
-				backgroundSteppers[i]++;
-				backgroundTimers[i] = 4;
-			}
+			backgroundTimers[i] = standardRNG(rng, 128) + 25;
+			rng = nsmbStep(rng);
 		}
 		else
 			backgroundTimers[i]--;
@@ -128,41 +121,20 @@ uint BackgroundState::advanceBGState(uint rng)
 /// <summary>
 /// This assumes background RNG is in use, unlike other timeTo methods.
 /// </summary>
-int BackgroundState::timeUntilBGRNG(int id)
+int BackgroundState::timeUntilBGRNG(int id) const
 {
 	int t = backgroundTimers[id];
-	int stepsLeft = 5 - backgroundSteppers[id];
-	return t + 5 * stepsLeft + 1;
+	return t + 1;
 }
-int BackgroundState::timeToInventoryRNG()
+int BackgroundState::timeToInventoryRNG() const
 {
 	if (!inventoryOccupied)
 		return -1;
 
 	int t = inventoryTimer + 1;
-	if (inventoryStepper <= 3)
-	{
-		int stepsLeft = 3 - inventoryStepper;
-		return t + 3 * stepsLeft;
-	}
-	else if (inventoryStepper <= 5)
-	{
-		int stepsLeft = 5 - inventoryStepper;
-		return t + 6 * stepsLeft + 1 + 22;
-	}
-	else if (inventoryStepper == 6)
-		return t + 22;
-	else if (inventoryStepper == 7)
-		return t;
-	else if (inventoryStepper <= 9)
-	{
-		int stepsLeft = 9 - inventoryStepper;
-		return t + 6 * stepsLeft;
-	}
-	else
-		return INT32_MAX;
+	return t;
 }
-int BackgroundState::timeToNextBGRNG()
+int BackgroundState::timeToNextBGRNG() const 
 {
 	if (!hasBackgroundRNG)
 		return -1;
@@ -176,7 +148,7 @@ int BackgroundState::timeToNextBGRNG()
 	}
 	return lowest;
 }	
-int BackgroundState::timeToNextRNG()
+int BackgroundState::timeToNextRNG() const
 {
 	int inventory = timeToInventoryRNG();
 	int bgMin = timeToNextBGRNG();
@@ -187,6 +159,30 @@ int BackgroundState::timeToNextRNG()
 		return inventory;
 	else
 		return bgMin;
+}
+
+uint64_t BackgroundState::hash() const
+{
+	uint64_t bgTimers = backgroundTimers[0] | ((uint64_t)backgroundTimers[1] << 8) | ((uint64_t)backgroundTimers[2] << 16) | ((uint64_t)backgroundTimers[3] << 24);
+	return bgTimers
+		| ((uint64_t)inventoryTimer << 32)
+		| ((uint64_t)hasBackgroundRNG << 40)
+		| ((uint64_t)inventoryOccupied << 41)
+		| ((uint64_t)removingInventory << 42)
+		| ((uint64_t)frameCount << 48);
+}
+
+std::vector<int> BackgroundState::bgTimes() const
+{
+	std::vector<int> times;
+	times.reserve(5);
+	times.push_back(timeUntilBGRNG(0));
+	times.push_back(timeUntilBGRNG(1));
+	times.push_back(timeUntilBGRNG(2));
+	times.push_back(timeUntilBGRNG(3));
+	if (inventoryOccupied)
+		times.push_back(timeToInventoryRNG());
+	return times;
 }
 
 uint BackgroundState::advanceMultiplePreBackground(int frames, uint rng)
@@ -253,3 +249,17 @@ uint BackgroundState::advanceMultipleWithBackground(int frames, uint rng)
 
 	return rng;
 }
+
+uint BackgroundStateWithRng::startLevel(AreaEntryMethod entry) { return rng = bg.startLevel(rng, entry); }
+
+void BackgroundStateWithRng::beginPlaceInventory() { bg.beginPlaceInventory(); }
+void BackgroundStateWithRng::beginRemoveInventory() { bg.beginRemoveInventory(); }
+
+uint BackgroundStateWithRng::advanceState() { return rng = bg.advanceState(rng); }
+uint BackgroundStateWithRng::advanceMultiple(int frames) { return rng = bg.advanceMultiple(rng, frames); }
+uint BackgroundStateWithRng::advanceUntil(int frameCount) { return rng = bg.advanceUntil(rng, frameCount); }
+
+int BackgroundStateWithRng::getFrames() const { return bg.getFrames(); }
+int BackgroundStateWithRng::timeToNextRNG() const { return bg.timeToNextRNG(); }
+
+uint64_t BackgroundStateWithRng::hash() const { return bg.hash(); }

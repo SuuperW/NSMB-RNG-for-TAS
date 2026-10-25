@@ -1,6 +1,9 @@
+#include <chrono>
 #include <iostream>
 #include <fstream>
 #include <string>
+#include <set>
+#include <variant>
 
 #include "EventChecks.hpp"
 #include "Route.h"
@@ -10,6 +13,7 @@
 #include "types.h"
 #include "Volcano.h"
 #include "RNGStateFinder88.h"
+#include "Simulator.hpp"
 
 std::string basePath = "C:\\Users\\W\\Documents\\dev\\NSMB manip TAS RNG\\";
 
@@ -639,6 +643,7 @@ void InteractiveVolcano(uint initial, std::string pathMarioCamData)
 		std::cin >> frameToInspect;
 	}
 }
+
 void GoBackwards()
 {
 	uint end;
@@ -656,6 +661,50 @@ void GoBackwards()
 		std::cout << (int)b[0] << ", " << (int)b[1] << ", " << (int)b[2] << ", " << (int)b[3] << "\n";
 	}
 }
+void Count()
+{
+	uint start;
+	std::cout << "Start state, hex: ";
+	std::cin >> std::hex >> start;
+	uint end;
+	std::cout << "End state, hex: ";
+	std::cin >> std::hex >> end;
+
+	constexpr int MAX_CHANGES = 5000000;
+	int count = 0;
+	uint v = start;
+	while (v != end && count < MAX_CHANGES)
+	{
+		v = nsmbStep(v);
+		count++;
+	}
+
+	if (count == MAX_CHANGES)
+		std::cout << "Did " << MAX_CHANGES << " without finding end state.";
+	else
+		std::cout << count;
+	std::cout << std::endl;
+}
+
+void DoInteractive()
+{
+	while (true)
+	{
+		std::cout << "1: Count states" << std::endl;
+		std::cout << "2: Find predecessors" << std::endl;
+
+		int option = 0;
+		std::cin >> std::hex >> option;
+
+		if (option == 1)
+			Count();
+		else if (option == 2)
+			GoBackwards();
+		else
+			std::cout << "Invalid option" << std::endl;
+	}
+}
+
 int main100()
 {
 	// TEST
@@ -708,58 +757,187 @@ int main100()
 	return 0;
 }
 
+RngChoice choices[1000]; // oversied for safety
+void ResetChoices()
+{
+	for (RngChoice& c : choices)
+		c = {};
+}
 int mainAny()
 {
-	std::string path8Cycles = basePath + "cycles\\8-cycle.txt";
-	if (!fileExists(path8Cycles))
-	{
-		std::cout << "Compressed file does not exist.\n";
+	ResetChoices();
+
+	std::string pathSingleStep = basePath + "compressedSingleStep.bin";
+	std::string pathTemp = basePath + "temp.bin";
+	createUncompressedFileAll1Steps(basePath + "uncompressedSingleStep.bin");
+	if (compressAll1Steps(basePath + "uncompressedSingleStep.bin", pathSingleStep) == 2)
 		return 1;
-	}
 
-	std::vector<uint> cycles = readHexFile(path8Cycles);
+	std::ifstream ifs(pathSingleStep, std::ios::binary);
+	ifs.seekg(0, ifs.end);
+	int singleSize = (int)ifs.tellg();
+	ifs.seekg(0);
+	byte* singles = new byte[singleSize];
+	ifs.read((char*)singles, singleSize);
+	ifs.close();
 
-	for (int i = 0; i < cycles.size(); i++)
+	// Since this may take quite some time, I'll include a little progress reporting.
+	std::cout << "Finding RNG seeds...\n";
+	ulong lastProgressReport = 0;
+
+	int index = 0;
+	int successCount = 0;
+	while (index < singleSize)
 	{
-		uint startingRng = cycles[i];
-		bool cycleWorks = true;
-		std::vector<int> workingStates[std::size(allEventsAny)];
-		for (int eventIndex = 0; eventIndex <  std::size(allEventsAny); eventIndex++)
+		uint startRng = *(uint*)(singles + index);
+		index += 4;
+		int countRead = *(uint*)(singles + index) + 1;
+		index += 4;
+
+		for (int i = 0; i < countRead; i++)
 		{
-			bool match = false;
-			uint rng = startingRng;
-			for (int r = 0; r < 8; r++)
+			// stuff
+			choices[0].action = RngAction::Unchosen;
+			bool success = simulate_any_percent(startRng, &choices[0]);
+			if (success)
 			{
-				if (allEventsAny[eventIndex](rng) != 0)
+				std::cout << std::hex << startRng << std::endl;
+				std::cout << std::dec;
+				for (RngChoice& c : choices)
 				{
-					match = true;
-					workingStates[eventIndex].push_back(r);
+					if (c.action == RngAction::Unchosen) break;
+					std::cout << "(" << c.frame << ": " << c.action << "), ";
+					if (c.action == RngAction::EndOfLevel)
+						std::cout << std::endl;
 				}
-				rng = nsmbStep(rng);
-			}
-
-			if (!match)
-			{
-				cycleWorks = false;
-				break;
-			}
-		}
-
-		if (cycleWorks)
-		{
-			std::cout << std::hex << startingRng << std::endl;
-			for (int eventIndex = 0; eventIndex <  std::size(allEventsAny); eventIndex++)
-			{
-				for (int j = 0; j < workingStates[eventIndex].size(); j++) std::cout << workingStates[eventIndex][j] << ' ';
 				std::cout << std::endl;
+				ResetChoices();
+
+				successCount++;
+				if (successCount >= 10)
+				{
+					std::cout << "Found 10 seeds, stopping." << std::endl;
+					break;
+				}
 			}
+
+			// Progress report
+			if (startRng >= (lastProgressReport+1) * 0x40000)
+			{
+				lastProgressReport++;
+				std::cout << lastProgressReport << "/1024*16\n";
+			}
+			startRng += 5;
 		}
+		if (successCount >= 10) break;
 	}
+
+	delete[] singles;
 
 	return 0;
 }
 
+void buildShiftedMap()
+{
+	std::string path = basePath + "uncompressed_1.bin";
+
+	std::ifstream ifs(path, std::ios::binary);
+	ifs.seekg(0, ifs.end);
+	int fileSize = (int)ifs.tellg();
+	if (fileSize != UNCOMPRESSED_SIZE) throw;
+	ifs.seekg(0);
+	byte* bitsRegular = new byte[UNCOMPRESSED_SIZE];
+	ifs.read((char*)bitsRegular, UNCOMPRESSED_SIZE);
+	ifs.close();
+
+	byte* bits = new byte[UNCOMPRESSED_SIZE];
+	memset(bits, 0, UNCOMPRESSED_SIZE);
+
+	byte* bitsShift = new byte[UNCOMPRESSED_SIZE];
+	memset(bitsShift, 0, UNCOMPRESSED_SIZE);
+	uint largestShift = 0;
+
+	for (uint64_t i = 0; i < (uint64_t)UINT32_MAX + 1; i++)
+	{
+		uint r = (uint)i;
+		bool exist = (bitsRegular[r >> 3] & valueToBits[r & 7]) != 0;
+		if (!exist) continue;
+
+		uint v = r >> 2;
+		bool isSet = (bits[v >> 3] & valueToBits[v & 7]) != 0;
+		if (isSet)
+		{
+			bitsShift[r >> 3] = bitsShift[r >> 3] | valueToBits[r & 7];
+			if (r > largestShift)
+				largestShift = r;
+		}
+		else
+			bits[v >> 3] = bits[v >> 3] | valueToBits[v & 7];
+	}
+
+	std::cout << std::hex << largestShift << std::endl;
+	int sizeBytes = (largestShift >> 3) + 1;
+	std::cout << std::dec << sizeBytes << std::endl;
+
+	path = basePath + "shiftset.bin";
+	std::ofstream fs(path, std::ios::binary);
+	fs.write((const char*)bitsShift, sizeBytes);
+	fs.close();
+}
+
+//#define TIMEME
 int main()
 {
-	return mainAny();
+#ifdef TIMEME
+	const auto start = std::chrono::steady_clock::now();
+#endif
+	// debug
+	int i = 0;
+	//choices[i].frame = 1409; choices[i++].action = RngAction::Skip;
+	//choices[i].frame = 9999; choices[i++].action = RngAction::EndOfLevel;
+
+	//choices[i].frame = 89; choices[i++].action = RngAction::Skip;
+	//choices[i].frame = 691; choices[i++].action = RngAction::EndOfLevel;
+
+	//choices[i].frame = 1174; choices[i++].action = RngAction::Do;
+	//choices[i].frame = 9999; choices[i++].action = RngAction::EndOfLevel;
+
+	//choices[i].frame = 162; choices[i++].action = RngAction::Do;
+	//choices[i].frame = 348; choices[i++].action = RngAction::Do;
+	//choices[i].frame = 567; choices[i++].action = RngAction::Do;
+	//choices[i].frame = 1482; choices[i++].action = RngAction::Do;
+	//choices[i].frame = 9999; choices[i++].action = RngAction::EndOfLevel;
+
+	//choices[i].frame = 857; choices[i++].action = RngAction::Do;
+	//choices[i].frame = 1192; choices[i++].action = RngAction::Skip;
+	//choices[i].frame = 9999; choices[i++].action = RngAction::EndOfLevel;
+
+	//choices[i].frame = 1713; choices[i++].action = RngAction::EndOfLevel;
+
+	//choices[i].frame = 89; choices[i++].action = RngAction::Do;
+	//choices[i].frame = 691; choices[i++].action = RngAction::EndOfLevel;
+
+	//choices[i].frame = 90; choices[i++].action = RngAction::Do;
+	//choices[i].frame = 298; choices[i++].action = RngAction::Skip;
+	//choices[i].frame = 1130; choices[i++].action = RngAction::Skip;
+	//choices[i].frame = 9999; choices[i++].action = RngAction::EndOfLevel;
+
+	//choices[i].frame = 1665; choices[i++].action = RngAction::Do;
+	//choices[i].frame = 9999; choices[i++].action = RngAction::EndOfLevel;
+
+	//bool success = simulate_any_percent(0x41279, &choices[0]);
+	//if (!success) return -1;
+	//else return 0;
+
+	DoInteractive();
+	int ret = mainAny();
+
+#ifdef TIMEME
+	const auto end = std::chrono::steady_clock::now();
+	const std::chrono::duration<double, std::milli> elapsed = end - start;
+	std::cout << "Time: " << elapsed.count() << " ms" << std::endl;
+#endif
+	std::string asdf;
+	std::cin >> asdf;
+	return ret;
 }

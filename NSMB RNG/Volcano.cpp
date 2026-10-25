@@ -182,8 +182,8 @@ void SpawnForegroundRock(VolcanoRocks volcanoRocksObj, uint rockId)
 
 	uint rockX = rocks.rockPosition[rockId].x;
 	int flagpole = findActorByType(flagpoleType, 0);
-	if (((flagpole != 0) && (volcanoRocksObj.possiblyGenericObjStuff[0x2be] == *(char*)(flagpole + 0x2be))) &&
-		(*(uint*)(flagpole + 0x60) + -0x20000 < rockX)) {
+	if (((flagpole != 0) && (volcanoRocksObj.possiblyGenericObjStuff[0x2be] == /**(char*)(flagpole + 0x2be)*/ 0)) &&
+		(/**(uint*)(flagpole + 0x60)*/0x90000 + -0x20000 < rockX)) {
 		rocks.eatenByFlagpoleFlags = rocks.eatenByFlagpoleFlags | rockBit;
 		return;
 	}

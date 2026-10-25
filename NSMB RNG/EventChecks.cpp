@@ -1,11 +1,19 @@
 #include "EventChecks.hpp"
 
 #include "RNGMethods.h"
+#include "Simulator.hpp"
 
 uint broGivesMini(uint rng)
 {
 	rng = nsmbStep(rng);
 	return (postHammerBroPowerup(rng, false) == ENEMY_POWERUP_MINI) ? rng : 0;
+}
+uint getsLeftOverworldMovement(uint rng)
+{
+	rng = nsmbStep(rng);
+	if (postStandardRNG(rng, 2) != 0)
+		return 0;
+	return rng;
 }
 
 bool doesStateGiveBlueFor12_100(uint rng)
@@ -141,14 +149,24 @@ uint getsMovementAfter8C(uint rng)
 	return rng;
 }
 
-EventChecker allEventsAny[] = {
+uint simulationChecks(uint rng)
+{
+	return 1;
+	//std::vector<uint> simOutput;
+	//simOutput = simulate81EndTo82End(rng);
+	//if (simOutput.size() == 0) return 0;
+	//else return 1;
+}
+
+EventChecker allEventsAny[9] = {
 	doesStateGiveBlueFor12_any,
 	getsShellFor1T_any,
 	getsMovementAfter1T_any,
 	getsMovementAfter51_any,
 	getsShellFor53_any,
-	getsGoodSkeet82,
+	//getsGoodSkeet82,
 	getsShellFor83,
 	getsMovementAfter8C,
 	broGivesMini,
+	simulationChecks,
 };
