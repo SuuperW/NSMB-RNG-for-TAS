@@ -20,7 +20,7 @@ int rng_calls_before_toads = 980;
 //int phase_times[] = {1, 192, 206, 361, 80, 203, 60};
 uint phase_times[] = { 1, 193, 399, 760, 840, 1043, 1103 };
 
-uint toad_animation_lengths[] = {31, 61, 26, 26};
+uint toad_animation_lengths[] = {30, 60, 25, 25};
 uint toad_time_phase_1[] = {39, 38, 37, 39, 41};
 
 inline uint toadPhaseTimeRNG(uint postRng)
@@ -65,10 +65,11 @@ public:
 			switch (toad.phase)
 			{
 			case 1:
+				// falling out of the castle
 				toad.animationTimer++;
 				if (toad.animationTimer > toad_time_phase_1[toad.id])
 				{
-					toad.animationTimer = 1;
+					toad.animationTimer = 0;
 					toad.phase = 2;
 					rng = nsmbStep(rng);
 					toad.phaseLength = toadPhaseTimeRNG(rng);
@@ -82,10 +83,11 @@ public:
 					toad.phase = 1;
 				break;
 			case 2:
+				// paniced running
 				toad.animationTimer++;
 				if (toad.animationTimer > toad_animation_lengths[toad.animationId])
 				{
-					toad.animationTimer = 1;
+					toad.animationTimer = 0;
 					if (toad.animationId < 2)
 					{
 						rng = nsmbStep(rng);
@@ -98,21 +100,24 @@ public:
 						rng = nsmbStep(rng);
 						toad.animationId = 1 - toadBinaryRNG(rng);
 					}
-					if (cutscenePhase > 8)
-					{
-						if (toad.phaseTimer > toad.phaseLength)
-						{
-							toad.phase = 3;
-							rng = nsmbStep(rng);
-							//toad.phaseLength = toadPhaseTimeRNG(rng) + 0x3C;
-							//toad.phaseTimer = 0;
-							//toad.animationId = 4;
-						}
-						toad.phaseTimer++;
-					}
 				}
-			// case 3: There's no RNG here, so we don't care about this.
-			// default: // there are no other possible values
+				if (cutscenePhase > 8)
+				{
+					if (toad.phaseTimer > toad.phaseLength && toad.animationTimer == 0)
+					{
+						toad.phase = 3;
+						rng = nsmbStep(rng);
+						//toad.phaseLength = toadPhaseTimeRNG(rng) + 0x3C;
+						//toad.phaseTimer = 0;
+						//toad.animationId = 4;
+					}
+					toad.phaseTimer++;
+				}
+				break;
+			case 3: // There's no RNG here, so we don't care about this.
+				break;
+			default: // there are no other possible values
+				throw;
 			}
 		}
 	}
