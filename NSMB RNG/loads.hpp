@@ -1,5 +1,8 @@
 #pragma once
 
+constexpr int TILES_11_MAIN = 744;
+constexpr int TILES_12_MAIN = 2549;
+constexpr int TILES_12_SUB = 360;
 constexpr int TILES_1TOWER_MAIN = 0;
 constexpr int TILES_1TOWER_SUB = 285;
 

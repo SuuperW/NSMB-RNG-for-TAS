@@ -806,7 +806,10 @@ int mainAny()
 				for (RngChoice& c : choices)
 				{
 					if (c.action == RngAction::Unchosen) break;
-					std::cout << "(" << c.frame << ": " << c.action << "), ";
+					std::cout << "(" << c.frame << ": " << c.action;
+					if (c.count != 0)
+						std::cout << " " << (int)c.count;
+					std::cout << "), ";
 					if (c.action == RngAction::EndOfLevel)
 						std::cout << std::endl;
 				}
@@ -892,44 +895,60 @@ int main()
 	const auto start = std::chrono::steady_clock::now();
 #endif
 	// debug
-	int i = 0;
+	//int i = 0;
+	//choices[i].count = 3;
+	//choices[i].frame = 100; choices[i++].action = RngAction::Do;
+	//choices[i].frame = 1315; choices[i++].action = RngAction::EndOfLevel;
+
+	//choices[i].frame = 287; choices[i++].action = RngAction::Do;
+	//choices[i].frame = 334; choices[i++].action = RngAction::Skip;
+	//choices[i].frame = 356; choices[i++].action = RngAction::Skip;
+	//choices[i].frame = 450; choices[i++].action = RngAction::Skip;
+	//choices[i].frame = 1199; choices[i++].action = RngAction::Do;
+	//choices[i].frame = 1621; choices[i++].action = RngAction::Skip;
+	//choices[i].frame = 1621; choices[i++].action = RngAction::EndOfLevel;
+	//// 1-T
 	//choices[i].frame = 1409; choices[i++].action = RngAction::Skip;
-	//choices[i].frame = 9999; choices[i++].action = RngAction::EndOfLevel;
+	//choices[i].frame = 1455; choices[i++].action = RngAction::EndOfLevel;
 
 	//choices[i].frame = 89; choices[i++].action = RngAction::Skip;
 	//choices[i].frame = 691; choices[i++].action = RngAction::EndOfLevel;
 
-	//choices[i].frame = 1174; choices[i++].action = RngAction::Do;
-	//choices[i].frame = 9999; choices[i++].action = RngAction::EndOfLevel;
+	//choices[i].frame = 1175; choices[i++].action = RngAction::Do;
+	//choices[i].frame = 1175; choices[i++].action = RngAction::EndOfLevel;
 
+	//choices[i].frame = 131; choices[i++].action = RngAction::Do;
+	//choices[i].frame = 146; choices[i++].action = RngAction::Do;
+	//choices[i].frame = 154; choices[i++].action = RngAction::Do;
 	//choices[i].frame = 162; choices[i++].action = RngAction::Do;
+
 	//choices[i].frame = 348; choices[i++].action = RngAction::Do;
 	//choices[i].frame = 567; choices[i++].action = RngAction::Do;
-	//choices[i].frame = 1482; choices[i++].action = RngAction::Do;
-	//choices[i].frame = 9999; choices[i++].action = RngAction::EndOfLevel;
-
-	//choices[i].frame = 857; choices[i++].action = RngAction::Do;
-	//choices[i].frame = 1192; choices[i++].action = RngAction::Skip;
+	//choices[i].frame = 1478; choices[i++].action = RngAction::Skip;
+	//choices[i].frame = 1478; choices[i++].action = RngAction::EndOfLevel;
+	//// 5-3
+	//choices[i].frame = 855; choices[i++].action = RngAction::Do;
+	//choices[i].frame = 1192; choices[i++].action = RngAction::Do;
 	//choices[i].frame = 9999; choices[i++].action = RngAction::EndOfLevel;
 
 	//choices[i].frame = 1713; choices[i++].action = RngAction::EndOfLevel;
 
-	//choices[i].frame = 89; choices[i++].action = RngAction::Do;
-	//choices[i].frame = 691; choices[i++].action = RngAction::EndOfLevel;
+	//choices[i].frame = 89; choices[i++].action = RngAction::Skip;
+	//choices[i].frame = 690; choices[i++].action = RngAction::EndOfLevel;
 
-	//choices[i].frame = 90; choices[i++].action = RngAction::Do;
-	//choices[i].frame = 298; choices[i++].action = RngAction::Skip;
+	//choices[i].frame = 90; choices[i++].action = RngAction::Skip;
+	//choices[i].frame = 174; choices[i++].action = RngAction::Skip;
 	//choices[i].frame = 1130; choices[i++].action = RngAction::Skip;
-	//choices[i].frame = 9999; choices[i++].action = RngAction::EndOfLevel;
+	//choices[i].frame = 1132; choices[i++].action = RngAction::EndOfLevel;
 
 	//choices[i].frame = 1665; choices[i++].action = RngAction::Do;
 	//choices[i].frame = 9999; choices[i++].action = RngAction::EndOfLevel;
 
-	//bool success = simulate_any_percent(0x41279, &choices[0]);
+	//bool success = simulate_any_percent(0x1d71, &choices[0]);
 	//if (!success) return -1;
 	//else return 0;
 
-	DoInteractive();
+	//DoInteractive();
 	int ret = mainAny();
 
 #ifdef TIMEME

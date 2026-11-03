@@ -8,6 +8,7 @@
 #include "loads.hpp"
 #include "RNGMethods.h"
 #include "StateSet.h"
+#include "ToadsState.h"
 
 std::string rngActionNames[] = { "Do", "Skip", "EndOfLevel", "_Meta_", "Chached", "Unchosen", "Invalid" };
 
@@ -159,23 +160,32 @@ bool _simulate8Tower_bjr(uint rng, RngChoice* currentChoice)
 	// one BJR call
 	rng = nsmbStep(rng);
 
-	// optional wall jump after kill
+	// optional wall jump after kill (we can just barely make two of them)
 	currentChoice->frame = 1418;
-	if (unchosen || currentChoice->action == RngAction::Do)
-	{
-		uint rng2 = nsmbStep(rng);
-		currentChoice->action = RngAction::Do;
-		bool success = _simulate8Tower_end(rng2, nextChoice);
-		if (success) return true;
-	}
 	if (unchosen || currentChoice->action == RngAction::Skip)
 	{
 		currentChoice->action = RngAction::Skip;
 		bool success = _simulate8Tower_end(rng, nextChoice);
 		if (success) return true;
 	}
+	if (unchosen || (currentChoice->action == RngAction::Do && currentChoice->count == 1))
+	{
+		uint rng2 = nsmbStep(rng);
+		currentChoice->action = RngAction::Do;
+		currentChoice->count = 1;
+		bool success = _simulate8Tower_end(rng2, nextChoice);
+		if (success) return true;
+	}
+	if (unchosen || (currentChoice->action == RngAction::Do && currentChoice->count == 2))
+	{
+		uint rng2 = nsmbStep(rng, 2);
+		currentChoice->action = RngAction::Do;
+		currentChoice->count = 2;
+		bool success = _simulate8Tower_end(rng2, nextChoice);
+		if (success) return true;
+	}
 
-	if (unchosen) currentChoice->action = RngAction::Unchosen;
+	if (unchosen) { currentChoice->action = RngAction::Unchosen; currentChoice->count = 0; }
 	return false;
 }
 inline bool _simulate8Tower(uint rng, RngChoice* currentChoice)
@@ -228,7 +238,7 @@ bool _simulate82_end_validate(uint rng, RngChoice* currentChoice)
 		return false;
 
 	currentChoice->action = RngAction::EndOfLevel;
-	currentChoice->frame = 1668;
+	currentChoice->frame = 1660;
 
 	// next level
 	bool success = simulate8Tower(rng, nextChoice);
@@ -268,15 +278,15 @@ inline uint _simulate82_preSkeet(uint rng, BackgroundState& bg)
 		rng = nsmbStep(rng);
 		rng = bg.advanceMultiple(rng, 16);
 	}
-	// Goes for 516 frames in the first room
-	rng = bg.advanceUntil(rng, 516);
+	// Required wall jump
+	rng = bg.advanceUntil(rng, 454);
+	rng = nsmbStep(rng);
+	// Goes for 511 frames in the first room
+	rng = bg.advanceUntil(rng, 511);
 	int roomStartFrames = bg.getFrames();
 	// BG RNG does not reset on room change, just pauses
-	// After 16 frames: wall jump
-	rng = bg.advanceMultiple(rng, 16);
-	rng = nsmbStep(rng);
-	// Goes for 126 frames in the second room
-	rng = bg.advanceUntil(rng, roomStartFrames + 126);
+	// Goes for 125 frames in the second room
+	rng = bg.advanceUntil(rng, roomStartFrames + 125);
 	roomStartFrames = bg.getFrames();
 	// Third room
 	// After 163 frames: brick break (12 of them, 9 frames apart)
@@ -297,15 +307,15 @@ inline uint _simulate82_postSkeet(uint rng, BackgroundState& bg)
 	int roomStartFrames = bg.getFrames();
 	rng = bg.advanceUntil(rng, roomStartFrames + 154);
 	roomStartFrames = bg.getFrames();
-	//		the skeet in the 5th room
+	// the skeet in the 5th room
 	rng = nsmbStep(rng);
-	//		After 253 frames: wall jump
+	// After 253 frames: wall jump
 	rng = bg.advanceMultiple(rng, 253);
 	rng = nsmbStep(rng);
-	//		Goes for 274 frames in 5th room
+	// Goes for 274 frames in 5th room
 	rng = bg.advanceUntil(rng, roomStartFrames + 274);
 	roomStartFrames = bg.getFrames();
-	//		1 more frame of BG RNG before unloading sub area
+	// 1 more frame of BG RNG before unloading sub area
 	rng = bg.advanceState(rng);
 	// load main area again
 	rng = nsmbStep(rng, 1 + TILES_82_MAIN);
@@ -333,7 +343,7 @@ inline bool _simulate82(uint rng, RngChoice* currentChoice)
 	rng = _simulate82_postSkeet(rng, bg);
 
 	// option: double jump
-	currentChoice->frame = 1668;
+	currentChoice->frame = 1660;
 	if (unchosen || currentChoice->action == RngAction::Do)
 	{
 		uint doRng = nsmbStep(rng);
@@ -524,7 +534,7 @@ bool _simulate5Cannon_2(uint rng, RngChoice* currentChoice, BackgroundState bg)
 	CHOICE_SETUP
 
 	// simulate
-	rng = bg.advanceUntil(rng, 691);
+	rng = bg.advanceUntil(rng, 690);
 
 	// no options, no checks
 	currentChoice->action = RngAction::EndOfLevel;
@@ -1235,7 +1245,7 @@ inline bool _simulate53(uint rng, RngChoice* currentChoice)
 MEMO(simulate53);
 
 constexpr int FRAMES_52_MAIN = 78;
-constexpr int FRAMES_52_LAST = 1336;
+constexpr int FRAMES_52_LAST = 1332;
 bool _simulate52_end(uint rng, RngChoice* currentChoice)
 {
 	CHOICE_SETUP
@@ -1260,23 +1270,27 @@ bool _simulate52_more(uint rng, RngChoice* currentChoice, BackgroundState bg)
 {
 	CHOICE_SETUP
 
-	rng = bg.advanceUntil(rng, 514);
+	rng = bg.advanceUntil(rng, 592 - FRAMES_52_MAIN);
 	rng = nsmbStep(rng, 14); // brick in pirahna section
-	rng = bg.advanceUntil(rng, 696);
+	rng = bg.advanceUntil(rng, 774 - FRAMES_52_MAIN);
 	rng = nsmbStep(rng, 14); // corner boost
-	rng = bg.advanceUntil(rng, 1088);
+	rng = bg.advanceUntil(rng, 804 - FRAMES_52_MAIN);
+	rng = nsmbStep(rng, 14); // corner boost
+	rng = bg.advanceUntil(rng, 920 - FRAMES_52_MAIN);
+	rng = nsmbStep(rng); // required double jump
+	rng = bg.advanceUntil(rng, 1162 - FRAMES_52_MAIN);
 	rng = nsmbStep(rng, 14); // corner boost
 
-	// optional double jump at 1129
+	// optional double jump at 1203
 
-	rng = bg.advanceUntil(rng, 1188);
+	rng = bg.advanceUntil(rng, 1262 - FRAMES_52_MAIN);
 	rng = nsmbStep(rng, 14); // brick to push Mario down
-	rng = bg.advanceUntil(rng, 1197);
+	rng = bg.advanceUntil(rng, 1271 - FRAMES_52_MAIN);
 	rng = nsmbStep(rng); // double jump
-	rng = bg.advanceUntil(rng, 1222);
+	rng = bg.advanceUntil(rng, 1296 - FRAMES_52_MAIN);
 	rng = nsmbStep(rng); // wall jump
-	rng = bg.advanceUntil(rng, 1258);
-	rng = bg.advanceState(rng); // one more at unload
+	rng = bg.advanceUntil(rng, 1330 - FRAMES_52_MAIN);
+	rng = bg.advanceMultiple(rng, 3); // 2 after timer stops, plus one more at unload
 
 	// load main area
 	bg = BackgroundState();
@@ -1323,10 +1337,10 @@ bool _simulate52_middle(uint rng, RngChoice* currentChoice, BackgroundState bg)
 {
 	CHOICE_SETUP
 
-	rng = bg.advanceUntil(rng, 489);
+	rng = bg.advanceUntil(rng, 567 - FRAMES_52_MAIN);
 
 	// optional double jump
-	currentChoice->frame = 489 + FRAMES_52_MAIN;
+	currentChoice->frame = 567;
 	if (unchosen || currentChoice->action == RngAction::Do)
 	{
 		currentChoice->action = RngAction::Do;
@@ -1349,10 +1363,10 @@ bool _simulate52_afterBricks(uint rng, RngChoice* currentChoice, BackgroundState
 	CHOICE_SETUP
 
 	// last jump at bricks
-	rng = bg.advanceUntil(rng, 95);
+	rng = bg.advanceUntil(rng, 171 - FRAMES_52_MAIN);
 	rng = nsmbStep(rng, 14 * 2);
 	// corner boost
-	rng = bg.advanceUntil(rng, 215);
+	rng = bg.advanceUntil(rng, 293 - FRAMES_52_MAIN);
 	rng = nsmbStep(rng, 14);
 	
 	// optional double jump
@@ -1382,7 +1396,7 @@ bool _simulate52_lastBricks(uint rng, RngChoice* currentChoice, BackgroundState 
 	bool canDoFirstFrame = bg.getFrames() <= 84;
 	rng = bg.advanceUntil(rng, 84);
 
-	currentChoice->action = RngAction::Do; // this is unskipable
+	currentChoice->action = RngAction::Do; // this is unskipable, but we can choose this frame or next
 	if (canDoFirstFrame && (unchosen || currentChoice->frame == 84 + FRAMES_52_MAIN))
 	{
 		currentChoice->frame = 84 + FRAMES_52_MAIN;
@@ -1529,7 +1543,7 @@ bool _simulate51_end(uint rng, RngChoice* currentChoice)
 	if (postStandardRNG(rng, 2) != 0)
 		return false;
 
-	currentChoice->frame = 1176;
+	currentChoice->frame = 1175;
 	currentChoice->action = RngAction::EndOfLevel;
 
 	bool success = simulate52(rng, nextChoice);
@@ -1549,10 +1563,10 @@ inline bool _simulate51(uint rng, RngChoice* currentChoice)
 
 	rng = bg_rng.advanceUntil(rng, 22);
 	bg_rng.beginRemoveInventory();
-	rng = bg_rng.advanceUntil(rng, 1174);
+	rng = bg_rng.advanceUntil(rng, 1175);
 
 	// optional double jump at end
-	currentChoice->frame = 1174;
+	currentChoice->frame = 1175;
 	if (unchosen || currentChoice->action == RngAction::Do)
 	{
 		uint rng2 = nsmbStep(rng);
@@ -1758,20 +1772,306 @@ inline bool _simulate1Tower(uint rng, RngChoice* currentChoice)
 }
 MEMO(simulate1Tower);
 
-// 1-1: There are four double jumps I can control:
-// One near the start, before the hill; barely works with avoiding coin
-// One after the hill; TJS is not required
-// One after the big jump
-// One on the stairs
-
-bool simulate_any_percent(uint rng, RngChoice* currentChoice)
+bool _simulate12_end(uint rng, RngChoice* currentChoice)
 {
-	// we do not have 1-2 right now, but I want to include the overworld movement before enterint 1-T
+	CHOICE_SETUP
+
+	// overworld movement
 	rng = nsmbStep(rng);
 	if (postStandardRNG(rng, 3) != 0)
 		return false;
 
-	return simulate1Tower(rng, currentChoice);
+	currentChoice->frame = 1621;
+	currentChoice->action = RngAction::EndOfLevel;
+
+	bool success = simulate1Tower(rng, nextChoice);
+	if (!success && unchosen) currentChoice->action = RngAction::Unchosen;
+	return success;
+}
+bool _simulate12_flagpole(uint rng, RngChoice* currentChoice, BackgroundState bg)
+{
+	CHOICE_SETUP
+
+	rng = bg.advanceUntil(rng, 1513);
+	rng = bg.advanceMultiple(rng, 2); // goes for 1 frame after actorTimer, then 1 more again right before unload
+
+	// load end area
+	rng = nsmbStep(rng); // inventory timer (no BG here)
+	rng = nsmbStep(rng, TILES_12_SUB);
+	
+	// optinal double jump
+	currentChoice->frame = 1621;
+	if (unchosen || currentChoice->action == RngAction::Do)
+	{
+		uint rng2 = nsmbStep(rng);
+		currentChoice->action = RngAction::Do;
+		bool success = _simulate12_end(rng2, nextChoice);
+		if (success) return true;
+	}
+	if (unchosen || currentChoice->action == RngAction::Skip)
+	{
+		currentChoice->action = RngAction::Skip;
+		bool success = _simulate12_end(rng, nextChoice);
+		if (success) return true;
+	}
+
+	if (unchosen) currentChoice->action = RngAction::Unchosen;
+	return false;
+}
+bool _simulate12_hyperspeed(uint rng, RngChoice* currentChoice, BackgroundState bg)
+{
+	CHOICE_SETUP
+
+	rng = bg.advanceUntil(rng, 599);
+	rng = nsmbStep(rng); // throw koopa shell
+
+	// no brick break option due to coins
+	rng = bg.advanceUntil(rng, 1007);
+	rng = nsmbStep(rng); // wall jump with star
+
+	const int FIRST_BRICK = 1198;
+	rng = bg.advanceUntil(rng, FIRST_BRICK);
+	// earliest brick breaking option
+	const int bricksBroken[] = { 1, 2, 1, 1, 1, 2 };
+	int framesToBg = bg.timeToNextRNG();
+
+	//if (unchosen || (currentChoice->action == RngAction::Skip))
+	//{
+	//	currentChoice->action = RngAction::Skip;
+	//	currentChoice->frame = 1198;
+	//	bool success = _simulate12_flagpole(rng, nextChoice, bg);
+	//	if (success) return true;
+	//}
+	if (unchosen)
+	{
+		currentChoice->action = RngAction::Do;
+		uint tried = 0;
+		for (int i = 0; i < std::size(bricksBroken); i++)
+		{
+			int bricks = bricksBroken[bg.getFrames() - FIRST_BRICK];
+			bool checkThisFrame = (tried & (1 << bricks)) == 0;
+			checkThisFrame = checkThisFrame && bricks == 2; // if we break 2, we get exactly 69,000 points at 1-T end
+
+			if (checkThisFrame)
+			{
+				tried = tried | (1 << bricks);
+				currentChoice->frame = bg.getFrames();
+				uint rng2 = nsmbStep(rng, bricks * 14);
+				bool success = _simulate12_flagpole(rng2, nextChoice, bg);
+				if (success) return true;
+			}
+
+			uint nextRng = bg.advanceState(rng);
+			if (nextRng != rng) tried = 0;
+			rng = nextRng;
+		}
+	}
+	else if (currentChoice->action == RngAction::Do)
+	{
+		uint rng2 = bg.advanceUntil(rng, currentChoice->frame);
+		rng2 = nsmbStep(rng2, bricksBroken[currentChoice->frame - FIRST_BRICK] * 14);
+		bool success = _simulate12_flagpole(rng2, nextChoice, bg);
+		if (success) return true;
+	}
+
+	if (unchosen) currentChoice->action = RngAction::Unchosen;
+	return false;
+}
+bool _simulate12_preHyperspeed(uint rng, RngChoice* currentChoice, BackgroundState bg)
+{
+	CHOICE_SETUP
+
+	rng = bg.advanceUntil(rng, 426);
+	rng = nsmbStep(rng, 14); // brick for corner boost
+
+	rng = bg.advanceUntil(rng, 450);
+	// optinal double jump
+	currentChoice->frame = 450;
+	if (unchosen || currentChoice->action == RngAction::Do)
+	{
+		uint rng2 = nsmbStep(rng);
+		currentChoice->action = RngAction::Do;
+		bool success = _simulate12_hyperspeed(rng2, nextChoice, bg);
+		if (success) return true;
+	}
+	if (unchosen || currentChoice->action == RngAction::Skip)
+	{
+		currentChoice->action = RngAction::Skip;
+		bool success = _simulate12_hyperspeed(rng, nextChoice, bg);
+		if (success) return true;
+	}
+
+	if (unchosen) currentChoice->action = RngAction::Unchosen;
+	return false;
+}
+bool _simulate12_preGoomba(uint rng, RngChoice* currentChoice, BackgroundState bg)
+{
+	CHOICE_SETUP
+
+	rng = bg.advanceUntil(rng, 356);
+	// optinal double jump
+	currentChoice->frame = 356;
+	if (unchosen || currentChoice->action == RngAction::Do)
+	{
+		uint rng2 = nsmbStep(rng);
+		currentChoice->action = RngAction::Do;
+		bool success = _simulate12_preHyperspeed(rng2, nextChoice, bg);
+		if (success) return true;
+	}
+	if (unchosen || currentChoice->action == RngAction::Skip)
+	{
+		currentChoice->action = RngAction::Skip;
+		bool success = _simulate12_preHyperspeed(rng, nextChoice, bg);
+		if (success) return true;
+	}
+
+	if (unchosen) currentChoice->action = RngAction::Unchosen;
+	return false;
+}
+bool _simulate12_scoreAvoidingBrick(uint rng, RngChoice* currentChoice, BackgroundState bg)
+{
+	CHOICE_SETUP
+
+	rng = bg.advanceUntil(rng, 293);
+	rng = nsmbStep(rng, 14); // brick, we cannot break a later one because those have coins
+
+	rng = bg.advanceUntil(rng, 318);
+	rng = nsmbStep(rng, 14); // corner boosting brick, no timing option
+
+	rng = bg.advanceUntil(rng, 334);
+	// optinal double jump
+	currentChoice->frame = 334;
+	if (unchosen || currentChoice->action == RngAction::Do)
+	{
+		uint rng2 = nsmbStep(rng);
+		currentChoice->action = RngAction::Do;
+		bool success = _simulate12_preGoomba(rng2, nextChoice, bg);
+		if (success) return true;
+	}
+	if (unchosen || currentChoice->action == RngAction::Skip)
+	{
+		currentChoice->action = RngAction::Skip;
+		bool success = _simulate12_preGoomba(rng, nextChoice, bg);
+		if (success) return true;
+	}
+
+	if (unchosen) currentChoice->action = RngAction::Unchosen;
+	return false;
+}
+inline bool _simulate12(uint rng, RngChoice* currentChoice)
+{
+	CHOICE_SETUP
+
+	// setup
+	BackgroundState bg;
+	bg.hasBackgroundRNG = true;
+	bg.inventoryOccupied = false;
+	rng = bg.startLevel(rng, AreaEntryMethod::NormalLoad);
+	rng = nsmbStep(rng, TILES_12_MAIN);
+
+
+	// shell from red block
+	rng = bg.advanceUntil(rng, 51);
+	auto redResult = redBlockPowerup(rng, false, false);
+	rng = redResult.outRng;
+	if (redResult.powerup != ENEMY_POWERUP_SHELL)
+		return false;
+
+	rng = bg.advanceUntil(rng, 165);
+	rng = nsmbStep(rng); // wall jump on flying block
+
+	// technically there is an option to do this 1 frame sooner, but I think we have enough
+	rng = bg.advanceUntil(rng, 287);
+	// optinal double jump
+	currentChoice->frame = 287;
+	if (unchosen || currentChoice->action == RngAction::Do)
+	{
+		uint rng2 = nsmbStep(rng);
+		currentChoice->action = RngAction::Do;
+		bool success = _simulate12_scoreAvoidingBrick(rng2, nextChoice, bg);
+		if (success) return true;
+	}
+	if (unchosen || currentChoice->action == RngAction::Skip)
+	{
+		currentChoice->action = RngAction::Skip;
+		bool success = _simulate12_scoreAvoidingBrick(rng, nextChoice, bg);
+		if (success) return true;
+	}
+
+	if (unchosen) currentChoice->action = RngAction::Unchosen;
+	return false;
+}
+MEMO(simulate12)
+
+// 1-1: There are five double jumps I can control:
+// One near the start, before the hill; barely works with avoiding coin
+// Two after the hill; TJS is not required
+// One after the big jump
+// One before the flagpole.
+bool _simulate11_end(uint rng, RngChoice* currentChoice)
+{
+	CHOICE_SETUP
+
+	// overworld movement
+	rng = nsmbStep(rng);
+	if (postStandardRNG(rng, 2) != 0)
+		return false;
+	rng = nsmbStep(rng);
+	if (postStandardRNG(rng, 3) != 0)
+		return false;
+
+	currentChoice->frame = 1315;
+	currentChoice->action = RngAction::EndOfLevel;
+
+	bool success = simulate12(rng, nextChoice);
+	if (!success && unchosen) currentChoice->action = RngAction::Unchosen;
+	return success;
+}
+inline bool _simulate11(uint rng, RngChoice* currentChoice)
+{
+	CHOICE_SETUP
+
+	// setup
+	rng = nsmbStep(rng); // inventory, no bg
+	rng = nsmbStep(rng, TILES_11_MAIN);
+
+	rng = nsmbStep(rng, 3); // two required double jumps, 1 required wall jump
+
+	currentChoice->frame = 100;
+	if (unchosen)
+	{
+		for (int i = 0; i <= 5; i++)
+		{
+			currentChoice->action = i == 0 ? RngAction::Skip : RngAction::Do;
+			currentChoice->count = i;
+			bool success = _simulate11_end(rng, nextChoice);
+			if (success) return true;
+
+			rng = nsmbStep(rng);
+		}
+	}
+	else
+	{
+		rng = nsmbStep(rng, currentChoice->action == RngAction::Do ? currentChoice->count : 0);
+		bool success = _simulate11_end(rng, nextChoice);
+		if (success) return true;
+	}
+
+	if (unchosen) { currentChoice->action = RngAction::Unchosen; currentChoice->count = 0; }
+	return false;
+}
+MEMO(simulate11)
+
+uint simulate_intro(uint rng)
+{
+	rng = nsmbStep(rng); // method below expects us to pass in a state after the first RNG call
+	return predictOpeningCutsceneRNG(rng);
+}
+
+bool simulate_any_percent(uint rng, RngChoice* currentChoice)
+{
+	rng = simulate_intro(rng);
+	return simulate11(rng, currentChoice);
 }
 
 /* 
