@@ -9,6 +9,7 @@
 #include "RNGMethods.h"
 #include "StateSet.h"
 #include "ToadsState.h"
+#include "WaterSimulator83.hpp"
 
 std::string rngActionNames[] = { "Do", "Skip", "EndOfLevel", "_Meta_", "Chached", "Unchosen", "Invalid" };
 
@@ -103,7 +104,148 @@ void GeneralSimulator::FrameAdvance()
 // 8-Tower: optional double jump at 1015
 // probably optional DJ at end after BJR kill
 
-bool simulate83(uint rng, RngChoice* currentChoice)
+bool _simulate84_end(uint rng, RngChoice* currentChoice, BackgroundState bg)
+{
+	CHOICE_SETUP
+
+	rng = bg.advanceMultiple(rng, 482); // after flagpole
+
+	// check red block movement
+	rng = nsmbStep(rng);
+	if (postStandardRNG(rng, 2) != 0)
+		return false;
+
+	currentChoice->action = RngAction::EndOfLevel;
+	currentChoice->frame = 1316;
+
+	// next level
+	//bool success = simulate8Castle(rng, nextChoice);
+	//if (!success && unchosen) currentChoice->action = RngAction::Unchosen;
+	//return success;
+	return true;
+}
+bool simulate84_lastDJ(uint rng, RngChoice* currentChoice, BackgroundState bg)
+{
+	CHOICE_SETUP
+
+	rng = bg.advanceUntil(rng, 1316);
+	// optional dobule jump
+	currentChoice->frame = 1316;
+	if (unchosen || currentChoice->action == RngAction::Do)
+	{
+		uint doRng = nsmbStep(rng);
+		currentChoice->action = RngAction::Do;
+		bool success = _simulate84_end(doRng, nextChoice, bg);
+		if (success) return true;
+	}
+	if (unchosen || currentChoice->action == RngAction::Skip)
+	{
+		currentChoice->action = RngAction::Skip;
+		bool success = _simulate84_end(rng, nextChoice, bg);
+		if (success) return true;
+	}
+
+	if (unchosen) currentChoice->action = RngAction::Unchosen;
+	return false;
+}
+inline bool _simulate84(uint rng, RngChoice* currentChoice)
+{
+	CHOICE_SETUP
+
+	// load level
+	BackgroundState bg;
+	bg.hasBackgroundRNG = false;
+	bg.inventoryOccupied = true;
+	rng = bg.startLevel(rng, AreaEntryMethod::NormalLoad);
+	rng = nsmbStep(rng, TILES_84_MAIN);
+
+	int doubleJumpFrames[] = { 86, 142, 243, 296, 370, 439, 563, 583, 635, 720 };
+	// To avoid having 2^11 checks, only the last double jump may be done if any prior one was skipped. That should cover all states.
+	// unimplemented option: technically there are other possible timings for the double jumps
+	
+	RngChoice* originalChoice = currentChoice;
+	for (int i = 0; i < std::size(doubleJumpFrames); i++)
+	{
+		rng = bg.advanceUntil(rng, doubleJumpFrames[i]);
+		currentChoice->frame = doubleJumpFrames[i];
+
+		// option 1: don't do the double jump
+		if (unchosen || currentChoice->action == RngAction::Skip)
+		{
+			currentChoice->action = RngAction::Skip;
+			bool success = simulate84_lastDJ(rng, nextChoice, bg);
+			if (success || !unchosen) return success;
+		}
+
+		// option 2: do
+		currentChoice->action = RngAction::Do;
+		rng = nsmbStep(rng);
+		currentChoice = nextChoice;
+		nextChoice = currentChoice + 1;
+	}
+
+	// this is for all double jumps taken
+	bool success = simulate84_lastDJ(rng, nextChoice, bg);
+	if (success) return true;
+
+	if (unchosen) { RngChoice* c = originalChoice; while (c < nextChoice) { c->action = RngAction::Unchosen; c++; } }
+	return false;
+}
+MEMO(simulate84)
+
+bool _simulate83_end(uint rng, RngChoice* currentChoice, BackgroundState bg)
+{
+	CHOICE_SETUP
+
+	rng = bg.advanceMultiple(rng, 482); // after flagpole
+
+	// no checks, but the red block with only 1 option calls RNG to choose among its 1 option
+	rng = nsmbStep(rng);
+
+	currentChoice->action = RngAction::EndOfLevel;
+	currentChoice->frame = 4063;
+
+	// next level
+	bool success = simulate84(rng, nextChoice);
+	if (!success && unchosen) currentChoice->action = RngAction::Unchosen;
+	return success;
+}
+bool _simulate83_endArea(uint rng, RngChoice* currentChoice)
+{
+	CHOICE_SETUP
+	constexpr int START_FRAME = 3947;
+
+	// load area
+	BackgroundState bg;
+	bg.hasBackgroundRNG = false;
+	bg.inventoryOccupied = true;
+	rng = bg.startLevel(rng, AreaEntryMethod::PipeSide);
+	rng = nsmbStep(rng, TILES_83_MAIN);
+
+	rng = bg.advanceUntil(rng, 3953 - START_FRAME);
+	rng = nsmbStep(rng); // wall jump
+
+	rng = bg.advanceUntil(rng, 4063 - START_FRAME);
+	// optional dobule jump
+	currentChoice->frame = 4063;
+	if (unchosen || currentChoice->action == RngAction::Do)
+	{
+		uint doRng = nsmbStep(rng);
+		currentChoice->action = RngAction::Do;
+		bool success = _simulate83_end(doRng, nextChoice, bg);
+		if (success) return true;
+	}
+	if (unchosen || currentChoice->action == RngAction::Skip)
+	{
+		currentChoice->action = RngAction::Skip;
+		bool success = _simulate83_end(rng, nextChoice, bg);
+		if (success) return true;
+	}
+
+	if (unchosen) currentChoice->action = RngAction::Unchosen;
+	return false;
+}
+inline bool _simulate83(uint rng, RngChoice* currentChoice)
 {
 	CHOICE_SETUP
 
@@ -126,8 +268,21 @@ bool simulate83(uint rng, RngChoice* currentChoice)
 	rng = bg.advanceUntil(rng, 106);
 	rng = bg.advanceMultiple(rng, 33); // pipe entry
 
-	return true; // 83 simulation is not complete
+	// choices of when to scroll the camera
+	BackgroundStateWithRng bgWithState = get83BgFirstPart(rng);
+	if (unchosen || standard83.checkChoice(currentChoice))
+	{
+		WaterSimulator83 sim(standard83, bgWithState);
+		uint rng2 = sim.run();
+		nextChoice = standard83.choiceReport(currentChoice);
+		bool success = _simulate83_endArea(rng2, nextChoice);
+		if (success) return true;
+		if (unchosen) { RngChoice* c = currentChoice; while (c < nextChoice) { c->action = RngAction::Unchosen; c++; } }
+	}
+
+	return false;
 }
+MEMO(simulate83)
 
 bool _simulate8Tower_end(uint rng, RngChoice* currentChoice)
 {
@@ -144,7 +299,7 @@ bool _simulate8Tower_end(uint rng, RngChoice* currentChoice)
 		return false;
 
 	currentChoice->action = RngAction::EndOfLevel;
-	currentChoice->frame = 1482;
+	currentChoice->frame = 1478;
 
 	// next level
 	bool success = simulate83(rng, nextChoice);
@@ -160,32 +315,23 @@ bool _simulate8Tower_bjr(uint rng, RngChoice* currentChoice)
 	// one BJR call
 	rng = nsmbStep(rng);
 
-	// optional wall jump after kill (we can just barely make two of them)
-	currentChoice->frame = 1418;
+	// optional wall jump after kill
+	currentChoice->frame = 1435;
 	if (unchosen || currentChoice->action == RngAction::Skip)
 	{
 		currentChoice->action = RngAction::Skip;
 		bool success = _simulate8Tower_end(rng, nextChoice);
 		if (success) return true;
 	}
-	if (unchosen || (currentChoice->action == RngAction::Do && currentChoice->count == 1))
+	if (unchosen || currentChoice->action == RngAction::Do)
 	{
 		uint rng2 = nsmbStep(rng);
 		currentChoice->action = RngAction::Do;
-		currentChoice->count = 1;
-		bool success = _simulate8Tower_end(rng2, nextChoice);
-		if (success) return true;
-	}
-	if (unchosen || (currentChoice->action == RngAction::Do && currentChoice->count == 2))
-	{
-		uint rng2 = nsmbStep(rng, 2);
-		currentChoice->action = RngAction::Do;
-		currentChoice->count = 2;
 		bool success = _simulate8Tower_end(rng2, nextChoice);
 		if (success) return true;
 	}
 
-	if (unchosen) { currentChoice->action = RngAction::Unchosen; currentChoice->count = 0; }
+	if (unchosen) { currentChoice->action = RngAction::Unchosen; }
 	return false;
 }
 inline bool _simulate8Tower(uint rng, RngChoice* currentChoice)
@@ -205,8 +351,8 @@ inline bool _simulate8Tower(uint rng, RngChoice* currentChoice)
 	// two required wall jumps
 	rng = nsmbStep(rng, 2);
 
-	// optional wall jump before doors
-	currentChoice->frame = 1016;
+	// optional double jump before doors
+	currentChoice->frame = 1014;
 	if (unchosen || currentChoice->action == RngAction::Do)
 	{
 		uint rng2 = nsmbStep(rng);
@@ -238,7 +384,7 @@ bool _simulate82_end_validate(uint rng, RngChoice* currentChoice)
 		return false;
 
 	currentChoice->action = RngAction::EndOfLevel;
-	currentChoice->frame = 1660;
+	currentChoice->frame = 1657;
 
 	// next level
 	bool success = simulate8Tower(rng, nextChoice);
@@ -272,6 +418,7 @@ inline uint _simulate82_preSkeet(uint rng, BackgroundState& bg)
 	// After 147 frames: skeet then remaining bubbles
 	rng = nsmbStep(rng);
 	rng = bg.advanceMultiple(rng, 12);
+	// unimplemented option: we could let a 19th bubble spawn
 	for (int bubble = 0; bubble < 9; bubble++)
 	{
 		rng = nsmbStep(rng);
@@ -279,7 +426,7 @@ inline uint _simulate82_preSkeet(uint rng, BackgroundState& bg)
 		rng = bg.advanceMultiple(rng, 16);
 	}
 	// Required wall jump
-	rng = bg.advanceUntil(rng, 454);
+	rng = bg.advanceUntil(rng, 453);
 	rng = nsmbStep(rng);
 	// Goes for 511 frames in the first room
 	rng = bg.advanceUntil(rng, 511);
@@ -296,8 +443,8 @@ inline uint _simulate82_preSkeet(uint rng, BackgroundState& bg)
 		rng = nsmbStep(rng, 14);
 		rng = bg.advanceMultiple(rng, 9);
 	}
-	// Goes for 388 frames in the third room
-	rng = bg.advanceUntil(rng, roomStartFrames + 388);
+	// Goes for 389 frames in the third room
+	rng = bg.advanceUntil(rng, roomStartFrames + 389);
 
 	return rng;
 }
@@ -343,7 +490,7 @@ inline bool _simulate82(uint rng, RngChoice* currentChoice)
 	rng = _simulate82_postSkeet(rng, bg);
 
 	// option: double jump
-	currentChoice->frame = 1660;
+	currentChoice->frame = 1657;
 	if (unchosen || currentChoice->action == RngAction::Do)
 	{
 		uint doRng = nsmbStep(rng);
@@ -395,7 +542,7 @@ bool _simulate81_end_dj(uint rng, RngChoice* currentChoice, BackgroundState bg)
 	rng = bg.advanceUntil(rng, 264 + INVENTORY_REOMOVE_TIME);
 
 	// optional double jump at end
-	currentChoice->frame = 1130;
+	currentChoice->frame = 1131;
 	if (unchosen || currentChoice->action == RngAction::Do)
 	{
 		uint doRng = nsmbStep(rng);
@@ -700,7 +847,7 @@ uint _simulate5GhostMain(uint rng)
 		rng = broozerA.frameAdvance(rng);
 	}
 	rng = bg.advanceMultiple(rng, 42); // inventory timer goes during powerup animation
-	for (; frame < 197; frame++)
+	for (; frame < 200; frame++)
 	{
 		rng = bg.advanceState(rng);
 		rng = broozerB.frameAdvance(rng);
@@ -708,7 +855,15 @@ uint _simulate5GhostMain(uint rng)
 	}
 	Broozer broozerC(0x150800, false); // broozer breaking the blocks
 	rng = broozerC.startWalking(rng);
-	for (; frame < 204; frame++)
+	for (; frame < 206; frame++)
+	{
+		rng = bg.advanceState(rng);
+		rng = broozerB.frameAdvance(rng);
+		rng = broozerA.frameAdvance(rng);
+		rng = broozerC.frameAdvance(rng);
+	}
+	broozerB.beginAttack();
+	for (; frame < 207; frame++)
 	{
 		rng = bg.advanceState(rng);
 		rng = broozerB.frameAdvance(rng);
@@ -717,15 +872,7 @@ uint _simulate5GhostMain(uint rng)
 	}
 	broozerC.beginAttack();
 	broozerC.direction = 0; // some time during the attack jump
-	for (; frame < 205; frame++)
-	{
-		rng = bg.advanceState(rng);
-		rng = broozerB.frameAdvance(rng);
-		rng = broozerA.frameAdvance(rng);
-		rng = broozerC.frameAdvance(rng);
-	}
-	broozerB.beginAttack();
-	for (; frame < 269; frame++)
+	for (; frame < 271; frame++)
 	{
 		rng = bg.advanceState(rng);
 		rng = broozerB.frameAdvance(rng);
@@ -741,7 +888,7 @@ uint _simulate5GhostMain(uint rng)
 		rng = broozerC.frameAdvance(rng);
 	}
 	rng = broozerB.endAttack(rng);
-	for (; frame < 294; frame++)
+	for (; frame < 295; frame++)
 	{
 		rng = bg.advanceState(rng);
 		rng = broozerB.frameAdvance(rng);
@@ -754,7 +901,7 @@ uint _simulate5GhostMain(uint rng)
 	rng = broozerA.frameAdvance(rng);
 	rng = broozerC.frameAdvance(rng);
 	frame++;
-	for (; frame < 308; frame++)
+	for (; frame < 310; frame++)
 	{
 		rng = bg.advanceState(rng);
 		rng = broozerB.frameAdvance(rng);
@@ -762,7 +909,7 @@ uint _simulate5GhostMain(uint rng)
 		rng = broozerC.frameAdvance(rng);
 	}
 	rng = broozerC.breakWall(rng);
-	for (; frame < 362; frame++) // rng is wrong here
+	for (; frame < 362; frame++)
 	{
 		rng = bg.advanceState(rng);
 		rng = broozerB.frameAdvance(rng);
@@ -770,225 +917,237 @@ uint _simulate5GhostMain(uint rng)
 		rng = broozerC.frameAdvance(rng);
 	}
 	broozerC.direction = 1;
-	for (; frame < 372; frame++)
+	for (; frame < 369; frame++)
 	{
 		rng = bg.advanceState(rng);
 		rng = broozerB.frameAdvance(rng);
 		rng = broozerA.frameAdvance(rng);
 		rng = broozerC.frameAdvance(rng);
+	}
+	Broozer broozerG = Broozer(0x148000, false); // broozer on stairs
+	rng = broozerA.startWalking(rng);
+	for (; frame < 403; frame++)
+	{
+		rng = bg.advanceState(rng);
+		rng = broozerB.frameAdvance(rng);
+		rng = broozerA.frameAdvance(rng);
+		rng = broozerC.frameAdvance(rng);
+		rng = broozerG.frameAdvance(rng);
 	}
 	Broozer broozerD(0xA8000, false);
 	broozerD.blockRight = 0xC4000;
 	rng = broozerD.startWalking(rng); // broozer near blocks
-	for (; frame < 376; frame++)
+	// unimplemented option: broozer near blocks can be spawned earlier, which makes it break 2 walls
+	for (; frame < 362; frame++)
 	{
 		rng = bg.advanceState(rng);
 		rng = broozerB.frameAdvance(rng);
 		rng = broozerA.frameAdvance(rng);
 		rng = broozerC.frameAdvance(rng);
 		rng = broozerD.frameAdvance(rng);
+		rng = broozerG.frameAdvance(rng);
 	}
 	// broozerA despawns
-	for (; frame < 383; frame++)
+	for (; frame < 374; frame++)
 	{
 		rng = bg.advanceState(rng);
 		rng = broozerB.frameAdvance(rng);
 		rng = broozerC.frameAdvance(rng);
 		rng = broozerD.frameAdvance(rng);
+		rng = broozerG.frameAdvance(rng);
 	}
-	broozerA = Broozer(0x148000, false); // broozer on stairs
-	rng = broozerA.startWalking(rng);
-	for (; frame < 389; frame++)
+	broozerG.beginAttack(1); // start position offset, delay attack 1f because it's in air above stairs
+	broozerG.speedMultiplier = 3662;
+	for (; frame < 379; frame++)
 	{
 		rng = bg.advanceState(rng);
 		rng = broozerB.frameAdvance(rng);
 		rng = broozerC.frameAdvance(rng);
 		rng = broozerD.frameAdvance(rng);
-		rng = broozerA.frameAdvance(rng);
-	}
-	broozerA.beginAttack(1); // start position offset, delay attack 1f because it's in air above stairs
-	broozerA.speedMultiplier = 3662;
-	for (; frame < 397; frame++)
-	{
-		rng = bg.advanceState(rng);
-		rng = broozerB.frameAdvance(rng);
-		rng = broozerC.frameAdvance(rng);
-		rng = broozerD.frameAdvance(rng);
-		rng = broozerA.frameAdvance(rng);
+		rng = broozerG.frameAdvance(rng);
 	}
 	rng = broozerC.endAttack(rng); // it will always leave home, minimum walk distance is exactly that distance; then despawn during next walk
+	for (; frame < 451; frame++)
+	{
+		rng = bg.advanceState(rng);
+		rng = broozerB.frameAdvance(rng);
+		rng = broozerC.frameAdvance(rng);
+		rng = broozerD.frameAdvance(rng);
+		rng = broozerG.frameAdvance(rng);
+	}
+	broozerD.beginAttack();
+	broozerD.direction = 1;
+	broozerD.blockRight += 0x10000;
+	for (; frame < 456; frame++)
+	{
+		rng = bg.advanceState(rng);
+		rng = broozerB.frameAdvance(rng);
+		rng = broozerC.frameAdvance(rng);
+		rng = broozerD.frameAdvance(rng);
+		rng = broozerG.frameAdvance(rng);
+	}
+	Broozer broozerE(0x108000, false); // broozer on steep stairs
+	rng = broozerE.startWalking(rng);
 	for (; frame < 461; frame++)
 	{
 		rng = bg.advanceState(rng);
 		rng = broozerB.frameAdvance(rng);
 		rng = broozerC.frameAdvance(rng);
 		rng = broozerD.frameAdvance(rng);
-		rng = broozerA.frameAdvance(rng);
+		rng = broozerG.frameAdvance(rng);
+		rng = broozerE.frameAdvance(rng);
 	}
-	broozerD.beginAttack();
-	broozerD.direction = 1;
-	broozerD.blockRight += 0x10000;
-	for (; frame < 465; frame++)
+	broozerG.direction = 0;
+	for (; frame < 462; frame++)
 	{
 		rng = bg.advanceState(rng);
 		rng = broozerB.frameAdvance(rng);
 		rng = broozerC.frameAdvance(rng);
 		rng = broozerD.frameAdvance(rng);
-		rng = broozerA.frameAdvance(rng);
-	}
-	Broozer broozerE(0x108000, false); // broozer on steep stairs
-	rng = broozerE.startWalking(rng);
-	for (; frame < 472; frame++)
-	{
-		rng = bg.advanceState(rng);
-		rng = broozerB.frameAdvance(rng);
-		rng = broozerC.frameAdvance(rng);
-		rng = broozerD.frameAdvance(rng);
-		rng = broozerA.frameAdvance(rng);
+		rng = broozerG.frameAdvance(rng);
 		rng = broozerE.frameAdvance(rng);
 	}
 	broozerE.speedMultiplier = 2896;
-	for (; frame < 475; frame++)
+	for (; frame < 464; frame++)
 	{
 		rng = bg.advanceState(rng);
 		rng = broozerB.frameAdvance(rng);
 		rng = broozerC.frameAdvance(rng);
 		rng = broozerD.frameAdvance(rng);
-		rng = broozerA.frameAdvance(rng);
+		rng = broozerG.frameAdvance(rng);
 		rng = broozerE.frameAdvance(rng);
 	}
-	broozerA.direction = 0;
 	broozerE.beginAttack();
 	broozerE.direction = 0;
-	for (; frame < 484; frame++)
+	for (; frame < 476; frame++)
 	{
 		rng = bg.advanceState(rng);
 		rng = broozerB.frameAdvance(rng);
 		rng = broozerC.frameAdvance(rng);
 		rng = broozerD.frameAdvance(rng);
-		rng = broozerA.frameAdvance(rng);
+		rng = broozerG.frameAdvance(rng);
 		rng = broozerE.frameAdvance(rng);
 	}
 	// broozerB despawns
-	for (; frame < 492; frame++)
+	for (; frame < 477; frame++)
 	{
 		rng = bg.advanceState(rng);
 		rng = broozerC.frameAdvance(rng);
 		rng = broozerD.frameAdvance(rng);
-		rng = broozerA.frameAdvance(rng);
+		rng = broozerG.frameAdvance(rng);
 		rng = broozerE.frameAdvance(rng);
 	}
-	rng = broozerA.endAttack(rng);
-	for (; frame < 504; frame++)
+	rng = broozerG.endAttack(rng);
+	for (; frame < 487; frame++)
 	{
 		rng = bg.advanceState(rng);
 		rng = broozerC.frameAdvance(rng);
 		rng = broozerD.frameAdvance(rng);
-		rng = broozerA.frameAdvance(rng);
+		rng = broozerG.frameAdvance(rng);
 		rng = broozerE.frameAdvance(rng);
 	}
 	rng = bg.advanceState(rng);
 	rng = broozerC.frameAdvance(rng);
 	rng = broozerD.frameAdvance(rng);
 	rng = broozerD.breakWall(rng);
-	rng = broozerA.frameAdvance(rng);
+	rng = broozerG.frameAdvance(rng);
 	rng = broozerE.frameAdvance(rng);
 	frame++;
-	for (; frame < 533; frame++)
+	for (; frame < 525; frame++)
 	{
 		rng = bg.advanceState(rng);
 		rng = broozerC.frameAdvance(rng);
 		rng = broozerD.frameAdvance(rng);
-		rng = broozerA.frameAdvance(rng);
+		rng = broozerG.frameAdvance(rng);
 		rng = broozerE.frameAdvance(rng);
 	}
 	rng = broozerD.endAttack(rng);
-	for (; frame < 534; frame++)
+	for (; frame < 527; frame++)
 	{
 		rng = bg.advanceState(rng);
 		rng = broozerC.frameAdvance(rng);
 		rng = broozerD.frameAdvance(rng);
-		rng = broozerA.frameAdvance(rng);
+		rng = broozerG.frameAdvance(rng);
 		rng = broozerE.frameAdvance(rng);
 	}
 	broozerB = Broozer(0x138000, true); // broozer on the normal path
 	broozerB.blockLeft = 0xfcfff;
 	broozerB.blockRight = 0x134000; // yes, it starts inside a block
 	rng = broozerB.startWalking(rng);
-	for (; frame < 541; frame++)
+	for (; frame < 542; frame++)
 	{
 		rng = bg.advanceState(rng);
 		rng = broozerC.frameAdvance(rng);
 		rng = broozerD.frameAdvance(rng);
-		rng = broozerA.frameAdvance(rng);
-		rng = broozerE.frameAdvance(rng);
-		rng = broozerB.frameAdvance(rng);
-	}
-	broozerB.beginAttack();
-	for (; frame < 555; frame++)
-	{
-		rng = bg.advanceState(rng);
-		rng = broozerC.frameAdvance(rng);
-		rng = broozerD.frameAdvance(rng);
-		rng = broozerA.frameAdvance(rng);
+		rng = broozerG.frameAdvance(rng);
 		rng = broozerE.frameAdvance(rng);
 		rng = broozerB.frameAdvance(rng);
 	}
 	// broozerE stunned by ground pound
-	for (; frame < 565; frame++)
+	for (; frame < 546; frame++)
 	{
 		rng = bg.advanceState(rng);
 		rng = broozerC.frameAdvance(rng);
 		rng = broozerD.frameAdvance(rng);
-		rng = broozerA.frameAdvance(rng);
+		rng = broozerG.frameAdvance(rng);
+		rng = broozerE.frameAdvance(rng);
+		rng = broozerB.frameAdvance(rng);
+	}
+	broozerB.beginAttack();
+	for (; frame < 556; frame++)
+	{
+		rng = bg.advanceState(rng);
+		rng = broozerC.frameAdvance(rng);
+		rng = broozerD.frameAdvance(rng);
+		rng = broozerG.frameAdvance(rng);
 		rng = broozerB.frameAdvance(rng);
 	}
 	Broozer broozerF(0x108000, false); // the one that opens the secret
 	rng = broozerF.startWalking(rng);
-	for (; frame < 568; frame++)
+	for (; frame < 559; frame++)
 	{
 		rng = bg.advanceState(rng);
 		rng = broozerC.frameAdvance(rng);
 		rng = broozerD.frameAdvance(rng);
-		rng = broozerA.frameAdvance(rng);
+		rng = broozerG.frameAdvance(rng);
 		rng = broozerB.frameAdvance(rng);
 		rng = broozerF.frameAdvance(rng);
 	}
 	broozerF.beginAttack();
 	broozerF.direction = 0;
-	for (; frame < 569; frame++)
+	for (; frame < 560; frame++)
 	{
 		rng = bg.advanceState(rng);
 		rng = broozerC.frameAdvance(rng);
 		rng = broozerD.frameAdvance(rng);
-		rng = broozerA.frameAdvance(rng);
+		rng = broozerG.frameAdvance(rng);
 		rng = broozerB.frameAdvance(rng);
 		rng = broozerF.frameAdvance(rng);
 	}
 	// broozerC despawns
-	for (; frame < 588; frame++)
+	for (; frame < 573; frame++)
 	{
 		rng = bg.advanceState(rng);
 		rng = broozerD.frameAdvance(rng);
-		rng = broozerA.frameAdvance(rng);
+		rng = broozerG.frameAdvance(rng);
 		rng = broozerB.frameAdvance(rng);
 		rng = broozerF.frameAdvance(rng);
 	}
 	rng = broozerB.endAttack(rng);
-	for (; frame < 590; frame++)
+	for (; frame < 580; frame++)
 	{
 		rng = bg.advanceState(rng);
 		rng = broozerD.frameAdvance(rng);
-		rng = broozerA.frameAdvance(rng);
+		rng = broozerG.frameAdvance(rng);
 		rng = broozerB.frameAdvance(rng);
 		rng = broozerF.frameAdvance(rng);
 	}
 	rng = broozerF.breakWall(rng);
-	for (; frame < 620; frame++)
+	for (; frame < 606; frame++)
 	{
 		rng = bg.advanceState(rng);
 		rng = broozerD.frameAdvance(rng);
-		rng = broozerA.frameAdvance(rng);
+		rng = broozerG.frameAdvance(rng);
 		rng = broozerB.frameAdvance(rng);
 		rng = broozerF.frameAdvance(rng);
 	}
@@ -997,56 +1156,56 @@ uint _simulate5GhostMain(uint rng)
 	rng = bg.advanceState(rng);
 	rng = nsmbStep(rng); // wall jump
 	rng = broozerD.frameAdvance(rng);
-	rng = broozerA.frameAdvance(rng);
+	rng = broozerG.frameAdvance(rng);
 	rng = broozerB.frameAdvance(rng);
 	rng = broozerF.frameAdvance(rng);
 	frame++;
-	for (; frame < 625; frame++)
+	for (; frame < 615; frame++)
 	{
 		rng = bg.advanceState(rng);
 		rng = broozerD.frameAdvance(rng);
-		rng = broozerA.frameAdvance(rng);
+		rng = broozerG.frameAdvance(rng);
 		rng = broozerE.frameAdvance(rng);
 		rng = broozerB.frameAdvance(rng);
 		rng = broozerF.frameAdvance(rng);
 	}
 	rng = broozerF.breakWall(rng);
-	// we could have an option of two double jumps somewhere in here
-	for (; frame < 664; frame++)
+	// unimplemented option: we could have an option of two double jumps somewhere in here
+	for (; frame < 654; frame++)
 	{
 		rng = bg.advanceState(rng);
 		rng = broozerD.frameAdvance(rng);
-		rng = broozerA.frameAdvance(rng);
+		rng = broozerG.frameAdvance(rng);
 		rng = broozerE.frameAdvance(rng);
 		rng = broozerB.frameAdvance(rng);
 		rng = broozerF.frameAdvance(rng);
 	}
 	rng = broozerF.breakWall(rng);
-	for (; frame < 702; frame++)
+	for (; frame < 692; frame++)
 	{
 		rng = bg.advanceState(rng);
 		rng = broozerD.frameAdvance(rng);
-		rng = broozerA.frameAdvance(rng);
+		rng = broozerG.frameAdvance(rng);
 		rng = broozerE.frameAdvance(rng);
 		rng = broozerB.frameAdvance(rng);
 		rng = broozerF.frameAdvance(rng);
 	}
 	rng = broozerF.breakWall(rng);
-	for (; frame < 741; frame++)
+	for (; frame < 731; frame++)
 	{
 		rng = bg.advanceState(rng);
 		rng = broozerD.frameAdvance(rng);
-		rng = broozerA.frameAdvance(rng);
+		rng = broozerG.frameAdvance(rng);
 		rng = broozerE.frameAdvance(rng);
 		rng = broozerB.frameAdvance(rng);
 		rng = broozerF.frameAdvance(rng);
 	}
 	rng = broozerF.breakWall(rng);
-	for (; frame < 761; frame++)
+	for (; frame < 751; frame++)
 	{
 		rng = bg.advanceState(rng);
 		rng = broozerD.frameAdvance(rng);
-		rng = broozerA.frameAdvance(rng);
+		rng = broozerG.frameAdvance(rng);
 		rng = broozerE.frameAdvance(rng);
 		rng = broozerB.frameAdvance(rng);
 		rng = broozerF.frameAdvance(rng);
@@ -1054,25 +1213,25 @@ uint _simulate5GhostMain(uint rng)
 	rng = bg.advanceState(rng);
 	rng = nsmbStep(rng); // required wall jump
 	rng = broozerD.frameAdvance(rng);
-	rng = broozerA.frameAdvance(rng);
+	rng = broozerG.frameAdvance(rng);
 	rng = broozerE.frameAdvance(rng);
 	rng = broozerB.frameAdvance(rng);
 	rng = broozerF.frameAdvance(rng);
-	for (; frame < 779; frame++)
+	for (; frame < 769; frame++)
 	{
 		rng = bg.advanceState(rng);
 		rng = broozerD.frameAdvance(rng);
-		rng = broozerA.frameAdvance(rng);
+		rng = broozerG.frameAdvance(rng);
 		rng = broozerE.frameAdvance(rng);
 		rng = broozerB.frameAdvance(rng);
 		rng = broozerF.frameAdvance(rng);
 	}
 	rng = broozerF.breakWall(rng);
-	for (; frame < 824; frame++)
+	for (; frame < 814; frame++)
 	{
 		rng = bg.advanceState(rng);
 		rng = broozerD.frameAdvance(rng);
-		rng = broozerA.frameAdvance(rng);
+		rng = broozerG.frameAdvance(rng);
 		rng = broozerE.frameAdvance(rng);
 		rng = broozerB.frameAdvance(rng);
 		rng = broozerF.frameAdvance(rng);
@@ -1097,7 +1256,8 @@ inline bool _simulate5Ghost(uint rng, RngChoice* currentChoice)
 	// no tiles
 	rng = bg.advanceUntil(rng, 0);
 
-	rng = bg.advanceUntil(rng, 78);
+	constexpr int ELEVATOR_START = 816;
+	rng = bg.advanceUntil(rng, 894 - ELEVATOR_START);
 	rng = nsmbStep(rng); // wall jump
 	rng = bg.advanceUntil(rng, 156);
 	rng = nsmbStep(rng); // wall jump
@@ -1107,15 +1267,15 @@ inline bool _simulate5Ghost(uint rng, RngChoice* currentChoice)
 	rng = nsmbStep(rng); // wall jump
 	rng = bg.advanceUntil(rng, 388);
 	rng = nsmbStep(rng); // wall jump
-	rng = bg.advanceUntil(rng, 467);
+	rng = bg.advanceUntil(rng, 1283 - ELEVATOR_START);
 	rng = nsmbStep(rng); // wall jump
-	rng = bg.advanceUntil(rng, 615);
+	rng = bg.advanceUntil(rng, 1429 - ELEVATOR_START);
 	rng = nsmbStep(rng); // wall jump
-	rng = bg.advanceUntil(rng, 693);
+	rng = bg.advanceUntil(rng, 1507 - ELEVATOR_START);
 	rng = nsmbStep(rng); // wall jump
-	rng = bg.advanceUntil(rng, 755);
+	rng = bg.advanceUntil(rng, 1569 - ELEVATOR_START);
 	// door
-	rng = bg.advanceMultiple(rng, 80);
+	rng = bg.advanceMultiple(rng, 79);
 
 	// end area
 	bg = BackgroundState();
@@ -1127,7 +1287,7 @@ inline bool _simulate5Ghost(uint rng, RngChoice* currentChoice)
 
 	// no options
 	currentChoice->action = RngAction::EndOfLevel;
-	currentChoice->frame = 1713;
+	currentChoice->frame = 1701;
 
 	bool success = simulate5Cannon(rng, nextChoice);
 	if (!success && unchosen) currentChoice->action = RngAction::Unchosen;
@@ -1147,7 +1307,7 @@ bool _simulate53_end(uint rng, RngChoice* currentChoice, BackgroundState bg)
 	if (postStandardRNG(rng, 3) != 0)
 		return false;
 
-	currentChoice->frame = 1192;
+	currentChoice->frame = 1191;
 	currentChoice->action = RngAction::EndOfLevel;
 
 	bool success = simulate5Ghost(rng, nextChoice);
@@ -1158,10 +1318,10 @@ bool _simulate53_part2(uint rng, RngChoice* currentChoice, BackgroundState& bg)
 {
 	CHOICE_SETUP
 
-	rng = bg.advanceUntil(rng, 1192);
+	rng = bg.advanceUntil(rng, 1191);
 
 	// optional double jump at end
-	currentChoice->frame = 1192;
+	currentChoice->frame = 1191;
 	if (unchosen || currentChoice->action == RngAction::Do)
 	{
 		uint rng2 = nsmbStep(rng);
@@ -1197,44 +1357,44 @@ inline bool _simulate53(uint rng, RngChoice* currentChoice)
 		return 0;
 
 	// simulate to the choice
-	rng = bg_rng.advanceUntil(rng, 110);
-	rng = nsmbStep(rng); // wall jump
-	rng = bg_rng.advanceUntil(rng, 116); // 115?
+	rng = bg_rng.advanceUntil(rng, 119);
 	bg_rng.beginPlaceInventory();
-	rng = bg_rng.advanceUntil(rng, 262);
+	rng = bg_rng.advanceUntil(rng, 120);
+	rng = nsmbStep(rng); // wall jump
+	rng = bg_rng.advanceUntil(rng, 261);
 	rng = nsmbStep(rng); // throw shell
-	rng = bg_rng.advanceUntil(rng, 730);
+	rng = bg_rng.advanceUntil(rng, 729);
 	rng = nsmbStep(rng, 14); // break brick for corner boost
-	rng = bg_rng.advanceUntil(rng, 855);
+	rng = bg_rng.advanceUntil(rng, 854);
 
 	// choices: 1 brick now, 1 brick after 1 frame, 2 bricks after 2 frames
 	// cannot skip
 	int chosenFrame = currentChoice->frame;
 	currentChoice->action = RngAction::Do;
-	if (unchosen || chosenFrame == 855)
+	if (unchosen || chosenFrame == 854)
 	{
 		BackgroundState bg2 = bg_rng;
 		uint rng2 = nsmbStep(rng, 14);
-		currentChoice->frame = 855;
+		currentChoice->frame = 854;
 		bool success = _simulate53_part2(rng2, nextChoice, bg2);
 		if (success) return true;
 	}
 	// This one is only worth checking if BG rng will happen in that 1 frame.
-	if ((unchosen && bg_rng.timeToNextRNG() == 1) || chosenFrame == 856)
+	if ((unchosen && bg_rng.timeToNextRNG() == 1) || chosenFrame == 855)
 	{
 		BackgroundState bg2 = bg_rng;
 		uint rng2 = bg2.advanceState(rng);
 		rng2 = nsmbStep(rng2, 14);
-		currentChoice->frame = 856;
+		currentChoice->frame = 855;
 		bool success = _simulate53_part2(rng2, nextChoice, bg2);
 		if (success) return true;
 	}
-	if (unchosen || chosenFrame == 857)
+	if (unchosen || chosenFrame == 856)
 	{
 		BackgroundState bg2 = bg_rng;
 		uint rng2 = bg2.advanceMultiple(rng, 2);
 		rng2 = nsmbStep(rng2, 14 * 2);
-		currentChoice->frame = 857;
+		currentChoice->frame = 856;
 		bool success = _simulate53_part2(rng2, nextChoice, bg2);
 		if (success) return true;
 	}
@@ -1281,7 +1441,7 @@ bool _simulate52_more(uint rng, RngChoice* currentChoice, BackgroundState bg)
 	rng = bg.advanceUntil(rng, 1162 - FRAMES_52_MAIN);
 	rng = nsmbStep(rng, 14); // corner boost
 
-	// optional double jump at 1203
+	// unimplemented option: double jump at 1203
 
 	rng = bg.advanceUntil(rng, 1262 - FRAMES_52_MAIN);
 	rng = nsmbStep(rng, 14); // brick to push Mario down
@@ -1667,7 +1827,6 @@ bool _simulate1Tower_end(uint rng, RngChoice* currentChoice, BackgroundState bg)
 	if (!success && unchosen) currentChoice->action = RngAction::Unchosen;
 	return success;
 }
-// 1-Tower: I am probably missing several RNG options
 inline bool _simulate1Tower(uint rng, RngChoice* currentChoice)
 {
 	CHOICE_SETUP
@@ -1684,6 +1843,9 @@ inline bool _simulate1Tower(uint rng, RngChoice* currentChoice)
 	rng = redResult.outRng;
 	if (redResult.powerup != ENEMY_POWERUP_SHELL)
 		return false;
+
+	// unimplemented option:
+	// There are various wall jump options while waiting for cycles. Most easy would be one at 153.
 
 	rng = bg_rng.advanceUntil(rng, 74);
 	bg_rng.beginPlaceInventory();
@@ -1711,7 +1873,7 @@ inline bool _simulate1Tower(uint rng, RngChoice* currentChoice)
 	rng = bg_rng.advanceUntil(rng, 857);
 	rng = bg_rng.advanceMultiple(rng, 114); // transition time
 	// to the wall jump in brick room
-	rng = bg_rng.advanceMultiple(rng, 226); 
+	rng = bg_rng.advanceMultiple(rng, 226);
 	{
 		const int TRANSITION_FRAMES = bg_rng.getFrames() - 975;
 		rng = nsmbStep(rng);
@@ -1722,11 +1884,11 @@ inline bool _simulate1Tower(uint rng, RngChoice* currentChoice)
 		rng = nsmbStep(rng, 14); // brick
 		rng = bg_rng.advanceUntil(rng, 1116 + TRANSITION_FRAMES);
 		rng = nsmbStep(rng, 14); // brick
-		rng = bg_rng.advanceUntil(rng, 1177 + TRANSITION_FRAMES);
+		rng = bg_rng.advanceUntil(rng, 1176 + TRANSITION_FRAMES);
 		rng = nsmbStep(rng); // required wall jump
-		rng = bg_rng.advanceUntil(rng, 1238 + TRANSITION_FRAMES);
+		rng = bg_rng.advanceUntil(rng, 1237 + TRANSITION_FRAMES);
 		rng = nsmbStep(rng, 14 * 2); // bricks
-		rng = bg_rng.advanceUntil(rng, 1286 + TRANSITION_FRAMES);
+		rng = bg_rng.advanceUntil(rng, 1285 + TRANSITION_FRAMES);
 		rng = bg_rng.advanceMultiple(rng, 32); // pipe
 	}
 
@@ -1737,28 +1899,28 @@ inline bool _simulate1Tower(uint rng, RngChoice* currentChoice)
 	rng = nsmbStep(rng, TILES_1TOWER_SUB);
 	rng = bg_rng.advanceUntil(rng, 0);
 	{
-		const int FRAMES_END = 1288;
+		const int FRAMES_END = 1287;
 
-		// optional double jump f1409 or end (f1453)
-		rng = bg_rng.advanceUntil(rng, 1409 - FRAMES_END);
+		// optional double jump f1408 or end (f1452)
+		rng = bg_rng.advanceUntil(rng, 1408 - FRAMES_END);
 		if (unchosen || currentChoice->action == RngAction::Skip)
 		{
-			currentChoice->frame = 1409;
+			currentChoice->frame = 1408;
 			currentChoice->action = RngAction::Skip;
 			bool success = _simulate1Tower_end(rng, nextChoice, bg_rng);
 			if (success) return true;
 		}
-		if (unchosen || (currentChoice->action == RngAction::Do && currentChoice->frame == 1409))
+		if (unchosen || (currentChoice->action == RngAction::Do && currentChoice->frame == 1408))
 		{
-			currentChoice->frame = 1409;
+			currentChoice->frame = 1408;
 			currentChoice->action = RngAction::Do;
 			uint rng2 = nsmbStep(rng);
 			bool success = _simulate1Tower_end(rng2, nextChoice, bg_rng);
 			if (success) return true;
 		}
-		if (unchosen || (currentChoice->action == RngAction::Do && currentChoice->frame == 1453))
+		if (unchosen || (currentChoice->action == RngAction::Do && currentChoice->frame == 1452))
 		{
-			currentChoice->frame = 1453;
+			currentChoice->frame = 1452;
 			currentChoice->action = RngAction::Do;
 			uint rng2 = bg_rng.advanceUntil(rng, 1453 - FRAMES_END);
 			rng2 = nsmbStep(rng2);
@@ -1792,7 +1954,7 @@ bool _simulate12_flagpole(uint rng, RngChoice* currentChoice, BackgroundState bg
 {
 	CHOICE_SETUP
 
-	rng = bg.advanceUntil(rng, 1513);
+	rng = bg.advanceUntil(rng, 1512);
 	rng = bg.advanceMultiple(rng, 2); // goes for 1 frame after actorTimer, then 1 more again right before unload
 
 	// load end area
@@ -1800,7 +1962,7 @@ bool _simulate12_flagpole(uint rng, RngChoice* currentChoice, BackgroundState bg
 	rng = nsmbStep(rng, TILES_12_SUB);
 	
 	// optinal double jump
-	currentChoice->frame = 1621;
+	currentChoice->frame = 1620;
 	if (unchosen || currentChoice->action == RngAction::Do)
 	{
 		uint rng2 = nsmbStep(rng);
@@ -1822,14 +1984,14 @@ bool _simulate12_hyperspeed(uint rng, RngChoice* currentChoice, BackgroundState 
 {
 	CHOICE_SETUP
 
-	rng = bg.advanceUntil(rng, 599);
+	rng = bg.advanceUntil(rng, 598);
 	rng = nsmbStep(rng); // throw koopa shell
 
 	// no brick break option due to coins
-	rng = bg.advanceUntil(rng, 1007);
+	rng = bg.advanceUntil(rng, 1006);
 	rng = nsmbStep(rng); // wall jump with star
 
-	const int FIRST_BRICK = 1198;
+	const int FIRST_BRICK = 1197;
 	rng = bg.advanceUntil(rng, FIRST_BRICK);
 	// earliest brick breaking option
 	const int bricksBroken[] = { 1, 2, 1, 1, 1, 2 };
@@ -1838,7 +2000,7 @@ bool _simulate12_hyperspeed(uint rng, RngChoice* currentChoice, BackgroundState 
 	//if (unchosen || (currentChoice->action == RngAction::Skip))
 	//{
 	//	currentChoice->action = RngAction::Skip;
-	//	currentChoice->frame = 1198;
+	//	currentChoice->frame = FIRST_BRICK;
 	//	bool success = _simulate12_flagpole(rng, nextChoice, bg);
 	//	if (success) return true;
 	//}
@@ -1850,7 +2012,7 @@ bool _simulate12_hyperspeed(uint rng, RngChoice* currentChoice, BackgroundState 
 		{
 			int bricks = bricksBroken[bg.getFrames() - FIRST_BRICK];
 			bool checkThisFrame = (tried & (1 << bricks)) == 0;
-			checkThisFrame = checkThisFrame && bricks == 2; // if we break 2, we get exactly 69,000 points at 1-T end
+			checkThisFrame = checkThisFrame && bricks == 1; // if we break 1, we get exactly 69,000 points at 1-T end
 
 			if (checkThisFrame)
 			{
@@ -1881,12 +2043,15 @@ bool _simulate12_preHyperspeed(uint rng, RngChoice* currentChoice, BackgroundSta
 {
 	CHOICE_SETUP
 
-	rng = bg.advanceUntil(rng, 426);
+	rng = bg.advanceUntil(rng, 394);
+	rng = nsmbStep(rng, 14); // required brick
+
+	rng = bg.advanceUntil(rng, 429);
 	rng = nsmbStep(rng, 14); // brick for corner boost
 
-	rng = bg.advanceUntil(rng, 450);
+	rng = bg.advanceUntil(rng, 449);
 	// optinal double jump
-	currentChoice->frame = 450;
+	currentChoice->frame = 449;
 	if (unchosen || currentChoice->action == RngAction::Do)
 	{
 		uint rng2 = nsmbStep(rng);
@@ -1904,13 +2069,13 @@ bool _simulate12_preHyperspeed(uint rng, RngChoice* currentChoice, BackgroundSta
 	if (unchosen) currentChoice->action = RngAction::Unchosen;
 	return false;
 }
-bool _simulate12_preGoomba(uint rng, RngChoice* currentChoice, BackgroundState bg)
+bool _simulate12_goomba(uint rng, RngChoice* currentChoice, BackgroundState bg)
 {
 	CHOICE_SETUP
 
-	rng = bg.advanceUntil(rng, 356);
+	rng = bg.advanceUntil(rng, 381);
 	// optinal double jump
-	currentChoice->frame = 356;
+	currentChoice->frame = 381;
 	if (unchosen || currentChoice->action == RngAction::Do)
 	{
 		uint rng2 = nsmbStep(rng);
@@ -1945,13 +2110,13 @@ bool _simulate12_scoreAvoidingBrick(uint rng, RngChoice* currentChoice, Backgrou
 	{
 		uint rng2 = nsmbStep(rng);
 		currentChoice->action = RngAction::Do;
-		bool success = _simulate12_preGoomba(rng2, nextChoice, bg);
+		bool success = _simulate12_goomba(rng2, nextChoice, bg);
 		if (success) return true;
 	}
 	if (unchosen || currentChoice->action == RngAction::Skip)
 	{
 		currentChoice->action = RngAction::Skip;
-		bool success = _simulate12_preGoomba(rng, nextChoice, bg);
+		bool success = _simulate12_goomba(rng, nextChoice, bg);
 		if (success) return true;
 	}
 

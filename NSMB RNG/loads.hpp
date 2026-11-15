@@ -19,3 +19,5 @@ constexpr int TILES_81 = 655;
 constexpr int TILES_82_MAIN = 872;
 constexpr int TILES_82_SUB = 1492;
 constexpr int TILES_83_MAIN = 288;
+constexpr int TILES_83_SUB = 6068;
+constexpr int TILES_84_MAIN = 698;

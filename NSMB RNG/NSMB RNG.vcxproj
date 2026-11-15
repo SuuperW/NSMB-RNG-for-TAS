@@ -143,6 +143,7 @@
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClCompile Include="WaterSimulator83.cpp" />
     <ClCompile Include="BackgroundState.cpp" />
     <ClCompile Include="Broozer.cpp" />
     <ClCompile Include="EventChecks.cpp" />
@@ -161,6 +162,7 @@
     <ClCompile Include="Volcano.cpp" />
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="WaterSimulator83.hpp" />
     <ClInclude Include="BackgroundState.h" />
     <ClInclude Include="Broozer.hpp" />
     <ClInclude Include="EventChecks.hpp" />

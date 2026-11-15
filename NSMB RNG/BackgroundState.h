@@ -4,7 +4,7 @@
 
 #include "types.h"
 
-static const int INVENTORY_REOMOVE_TIME = 36;
+constexpr int INVENTORY_REOMOVE_TIME = 36;
 
 enum class AreaEntryMethod
 {
@@ -76,7 +76,7 @@ private:
 class BackgroundStateWithRng
 {
 public:
-	uint rng;
+	uint rng = 0;
 	BackgroundState bg;
 
 	/// <summary>

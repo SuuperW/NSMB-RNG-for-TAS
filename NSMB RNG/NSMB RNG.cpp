@@ -896,55 +896,68 @@ int main()
 #endif
 	// debug
 	//int i = 0;
-	//choices[i].count = 3;
+	//choices[i].count = 4;
 	//choices[i].frame = 100; choices[i++].action = RngAction::Do;
 	//choices[i].frame = 1315; choices[i++].action = RngAction::EndOfLevel;
 
 	//choices[i].frame = 287; choices[i++].action = RngAction::Do;
-	//choices[i].frame = 334; choices[i++].action = RngAction::Skip;
-	//choices[i].frame = 356; choices[i++].action = RngAction::Skip;
-	//choices[i].frame = 450; choices[i++].action = RngAction::Skip;
-	//choices[i].frame = 1199; choices[i++].action = RngAction::Do;
-	//choices[i].frame = 1621; choices[i++].action = RngAction::Skip;
+	//choices[i].frame = 334; choices[i++].action = RngAction::Do;
+	//choices[i].frame = 381; choices[i++].action = RngAction::Do;
+	//choices[i].frame = 449; choices[i++].action = RngAction::Do;
+	//choices[i].frame = 1197; choices[i++].action = RngAction::Do;
+	//choices[i].frame = 1620; choices[i++].action = RngAction::Do;
 	//choices[i].frame = 1621; choices[i++].action = RngAction::EndOfLevel;
 	//// 1-T
-	//choices[i].frame = 1409; choices[i++].action = RngAction::Skip;
+	//choices[i].frame = 1408; choices[i++].action = RngAction::Do;
 	//choices[i].frame = 1455; choices[i++].action = RngAction::EndOfLevel;
 
 	//choices[i].frame = 89; choices[i++].action = RngAction::Skip;
 	//choices[i].frame = 691; choices[i++].action = RngAction::EndOfLevel;
 
-	//choices[i].frame = 1175; choices[i++].action = RngAction::Do;
+	//choices[i].frame = 1175; choices[i++].action = RngAction::Skip;
 	//choices[i].frame = 1175; choices[i++].action = RngAction::EndOfLevel;
-
-	//choices[i].frame = 131; choices[i++].action = RngAction::Do;
-	//choices[i].frame = 146; choices[i++].action = RngAction::Do;
-	//choices[i].frame = 154; choices[i++].action = RngAction::Do;
+	//// 5-2
+	//choices[i].frame = 122; choices[i++].action = RngAction::Do;
+	//choices[i].frame = 139; choices[i++].action = RngAction::Do;
+	//choices[i].frame = 153; choices[i++].action = RngAction::Do;
 	//choices[i].frame = 162; choices[i++].action = RngAction::Do;
 
 	//choices[i].frame = 348; choices[i++].action = RngAction::Do;
-	//choices[i].frame = 567; choices[i++].action = RngAction::Do;
+	//choices[i].frame = 567; choices[i++].action = RngAction::Skip;
 	//choices[i].frame = 1478; choices[i++].action = RngAction::Skip;
 	//choices[i].frame = 1478; choices[i++].action = RngAction::EndOfLevel;
 	//// 5-3
-	//choices[i].frame = 855; choices[i++].action = RngAction::Do;
-	//choices[i].frame = 1192; choices[i++].action = RngAction::Do;
-	//choices[i].frame = 9999; choices[i++].action = RngAction::EndOfLevel;
+	//choices[i].frame = 854; choices[i++].action = RngAction::Do;
+	//choices[i].frame = 1191; choices[i++].action = RngAction::Do;
+	//choices[i].frame = 1191; choices[i++].action = RngAction::EndOfLevel;
 
-	//choices[i].frame = 1713; choices[i++].action = RngAction::EndOfLevel;
+	//choices[i].frame = 1701; choices[i++].action = RngAction::EndOfLevel;
 
-	//choices[i].frame = 89; choices[i++].action = RngAction::Skip;
+	//choices[i].frame = 89; choices[i++].action = RngAction::Do;
 	//choices[i].frame = 690; choices[i++].action = RngAction::EndOfLevel;
-
-	//choices[i].frame = 90; choices[i++].action = RngAction::Skip;
-	//choices[i].frame = 174; choices[i++].action = RngAction::Skip;
-	//choices[i].frame = 1130; choices[i++].action = RngAction::Skip;
+	//// 8-1
+	//choices[i].frame = 90; choices[i++].action = RngAction::Do;
+	//choices[i].frame = 298; choices[i++].action = RngAction::Skip;
+	//choices[i].frame = 1131; choices[i++].action = RngAction::Skip;
 	//choices[i].frame = 1132; choices[i++].action = RngAction::EndOfLevel;
 
-	//choices[i].frame = 1665; choices[i++].action = RngAction::Do;
-	//choices[i].frame = 9999; choices[i++].action = RngAction::EndOfLevel;
+	//choices[i].frame = 1657; choices[i++].action = RngAction::Skip;
+	//choices[i].frame = 1657; choices[i++].action = RngAction::EndOfLevel;
+	//// 8-T
+	//choices[i].frame = 1014; choices[i++].action = RngAction::Skip;
+	//choices[i].frame = 1435; choices[i++].action = RngAction::Skip;
+	//choices[i].frame = 1482; choices[i++].action = RngAction::EndOfLevel;
 
-	//bool success = simulate_any_percent(0x1d71, &choices[0]);
+	//choices[i].frame = 0; choices[i++].action = RngAction::Skip;
+	//choices[i].frame = 4063; choices[i++].action = RngAction::Do;
+	//choices[i].frame = 4063; choices[i++].action = RngAction::EndOfLevel;
+	//// 8-4
+	//choices[i].frame = 86; choices[i++].action = RngAction::Do;
+	//choices[i].frame = 142; choices[i++].action = RngAction::Skip;
+	//choices[i].frame = 1316; choices[i++].action = RngAction::Do;
+	//choices[i].frame = 1316; choices[i++].action = RngAction::EndOfLevel;
+
+	//bool success = simulate_any_percent(0x27085, &choices[0]);
 	//if (!success) return -1;
 	//else return 0;
 

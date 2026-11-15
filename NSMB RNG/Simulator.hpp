@@ -34,12 +34,6 @@ struct RngChoice
 };
 static_assert(sizeof(RngChoice) == 4);
 
-//using BackgroundStateRef = std::reference_wrapper<const BackgroundState>;
-//using SimVarData = std::variant<
-//	std::monostate,
-//	BackgroundStateRef>;
-using SimulatorFunction = bool (*)(uint rng, RngChoice* currentChoice);//, SimVarData userData);
-
 // Primary simulators
 bool simulate_any_percent(uint rng, RngChoice* currentChoice);
 
