@@ -17,6 +17,7 @@ struct Recorded83
 };
 
 extern const Recorded83 standard83;
+extern const Recorded83 moreBubbles4_83;
 
 class WaterSimulator83
 {

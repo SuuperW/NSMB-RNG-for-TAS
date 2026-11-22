@@ -87,7 +87,7 @@ uint BackgroundState::advanceUntil(uint rng, int frameCount)
 	return this->advanceMultiple(rng, frameCount - this->frameCount);
 }
 
-int BackgroundState::getFrames() const { return frameCount; }
+inline int BackgroundState::getFrames() const { return frameCount; }
 
 uint BackgroundState::advanceInventoryState(uint rng)
 {

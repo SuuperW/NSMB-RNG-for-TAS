@@ -43,7 +43,7 @@ public:
 	uint advanceMultiple(uint rng, int frames);
 	uint advanceUntil(uint rng, int frameCount);
 
-	int getFrames() const;
+	inline int getFrames() const;
 	int timeToNextRNG() const;
 
 	uint64_t hash() const;

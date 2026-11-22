@@ -895,7 +895,7 @@ int main()
 	const auto start = std::chrono::steady_clock::now();
 #endif
 	// debug
-	//int i = 0;
+	int i = 0;
 	//choices[i].count = 4;
 	//choices[i].frame = 100; choices[i++].action = RngAction::Do;
 	//choices[i].frame = 1315; choices[i++].action = RngAction::EndOfLevel;
@@ -948,14 +948,28 @@ int main()
 	//choices[i].frame = 1435; choices[i++].action = RngAction::Skip;
 	//choices[i].frame = 1482; choices[i++].action = RngAction::EndOfLevel;
 
-	//choices[i].frame = 0; choices[i++].action = RngAction::Skip;
+	//choices[i].frame = 1184; choices[i++].action = RngAction::Skip;
+	////choices[i].frame = 1393; choices[i++].action = RngAction::Skip;
 	//choices[i].frame = 4063; choices[i++].action = RngAction::Do;
 	//choices[i].frame = 4063; choices[i++].action = RngAction::EndOfLevel;
 	//// 8-4
 	//choices[i].frame = 86; choices[i++].action = RngAction::Do;
-	//choices[i].frame = 142; choices[i++].action = RngAction::Skip;
+	//choices[i].frame = 142; choices[i++].action = RngAction::Do;
+	//choices[i].frame = 243; choices[i++].action = RngAction::Do;
+	//choices[i].frame = 296; choices[i++].action = RngAction::Skip;
+	////choices[i].frame = 371; choices[i++].action = RngAction::Do;
+	////choices[i].frame = 439; choices[i++].action = RngAction::Do;
+	////choices[i].frame = 563; choices[i++].action = RngAction::Do;
+	////choices[i].frame = 583; choices[i++].action = RngAction::Do;
+	////choices[i].frame = 635; choices[i++].action = RngAction::Do;
+	////choices[i].frame = 720; choices[i++].action = RngAction::Skip;
 	//choices[i].frame = 1316; choices[i++].action = RngAction::Do;
 	//choices[i].frame = 1316; choices[i++].action = RngAction::EndOfLevel;
+	//
+	//choices[i].frame = 1078; choices[i++].action = RngAction::Skip;
+	////choices[i].frame = 1130; choices[i++].action = RngAction::Skip;
+	//choices[i].frame = 1182; choices[i++].action = RngAction::Skip;
+	//choices[i].frame = 1929; choices[i++].action = RngAction::EndOfLevel;
 
 	//bool success = simulate_any_percent(0x27085, &choices[0]);
 	//if (!success) return -1;

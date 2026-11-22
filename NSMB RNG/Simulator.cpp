@@ -5,6 +5,7 @@
 
 #include "Broozer.hpp"
 #include "EventChecks.hpp"
+#include "LavaBubble.hpp"
 #include "loads.hpp"
 #include "RNGMethods.h"
 #include "StateSet.h"
@@ -104,6 +105,271 @@ void GeneralSimulator::FrameAdvance()
 // 8-Tower: optional double jump at 1015
 // probably optional DJ at end after BJR kill
 
+constexpr int START_FRAMES_8C_BOSS = 1009;
+bool _simulate8Castle_end(uint rng, RngChoice* currentChoice, BackgroundState bg)
+{
+	CHOICE_SETUP
+
+	rng = bg.advanceUntil(rng, 593);
+	// screen shakes
+	for (int i = 0; i < 19; i++)
+	{
+		rng = bg.advanceState(rng);
+		rng = nsmbStep(rng);
+	}
+	rng = bg.advanceMultiple(rng, 319 - 4);
+	// blocks break
+	for (int i = 0; i < 12; i++)
+	{
+		rng = bg.advanceMultiple(rng, 5);
+		rng = nsmbStep(rng, 13);
+	}
+	for (int i = 0; i < 2; i++)
+	{
+		rng = bg.advanceMultiple(rng, 5);
+		rng = nsmbStep(rng, 10);
+	}
+	rng = bg.advanceMultiple(rng, 139);
+	// screen shakes
+	for (int i = 0; i < 54; i++)
+	{
+		rng = bg.advanceState(rng);
+		rng = nsmbStep(rng);
+	}
+	rng = bg.advanceMultiple(rng, 6);
+	rng = nsmbStep(rng, 8); // dry bowser defeat
+	rng = bg.advanceMultiple(rng, 255 - 7);
+	// blocks break
+	for (int i = 0; i < 4; i++)
+	{
+		rng = bg.advanceMultiple(rng, 8);
+		rng = nsmbStep(rng, 13);
+	}
+	rng = bg.advanceMultiple(rng, 318);
+
+	// check spawn + movement
+	rng = nsmbStep(rng);
+	if (postStandardRNG(rng, 8) != 0)
+		return false;
+	rng = nsmbStep(rng, 436); // screen shake on world map
+	rng = nsmbStep(rng);
+	if (postStandardRNG(rng, 2) != 0)
+		return false;
+
+	currentChoice->action = RngAction::EndOfLevel;
+	currentChoice->frame = 1929;
+
+	// next level
+	//bool success = simulate8Castle(rng, nextChoice);
+	//if (!success && unchosen) currentChoice->action = RngAction::Unchosen;
+	//return success;
+	return true;
+}
+bool _simulate8Castle_lastDJ(uint rng, RngChoice* currentChoice, BackgroundState bg)
+{
+	CHOICE_SETUP
+
+	rng = bg.advanceUntil(rng, 1182 - START_FRAMES_8C_BOSS);
+	// optional dobule jump
+	currentChoice->frame = 1182;
+	if (unchosen || currentChoice->action == RngAction::Do)
+	{
+		uint doRng = nsmbStep(rng);
+		currentChoice->action = RngAction::Do;
+		bool success = _simulate8Castle_end(doRng, nextChoice, bg);
+		if (success) return true;
+	}
+	if (unchosen || currentChoice->action == RngAction::Skip)
+	{
+		currentChoice->action = RngAction::Skip;
+		bool success = _simulate8Castle_end(rng, nextChoice, bg);
+		if (success) return true;
+	}
+
+	if (unchosen) currentChoice->action = RngAction::Unchosen;
+	return false;
+}
+bool _simulate8Castle_boss(uint rng, RngChoice* currentChoice)
+{
+	CHOICE_SETUP
+
+	// load level
+	BackgroundState bg;
+	bg.hasBackgroundRNG = false;
+	bg.inventoryOccupied = true;
+	rng = bg.startLevel(rng, AreaEntryMethod::NormalLoad);
+	// no tiles
+
+	rng = bg.advanceUntil(rng, 1032 - START_FRAMES_8C_BOSS);
+	rng = nsmbStep(rng); // wall jump
+
+	int doubleJumpFrames[] = { 1078, 1130 };
+	// unimplemented option: technically there are other possible timings for the double jumps
+	
+	RngChoice* originalChoice = currentChoice;
+	for (int i = 0; i < std::size(doubleJumpFrames); i++)
+	{
+		rng = bg.advanceUntil(rng, doubleJumpFrames[i] - START_FRAMES_8C_BOSS);
+		currentChoice->frame = doubleJumpFrames[i];
+
+		// option 1: don't do the double jump
+		if (unchosen || currentChoice->action == RngAction::Skip)
+		{
+			currentChoice->action = RngAction::Skip;
+			bool success = _simulate8Castle_lastDJ(rng, nextChoice, bg);
+			if (success || !unchosen) return success;
+		}
+
+		// option 2: do
+		currentChoice->action = RngAction::Do;
+		rng = nsmbStep(rng);
+		currentChoice = nextChoice;
+		nextChoice = currentChoice + 1;
+	}
+
+	// this is for all double jumps taken
+	bool success = _simulate8Castle_lastDJ(rng, currentChoice, bg);
+	if (success) return true;
+
+	if (unchosen) { RngChoice* c = originalChoice; while (c < nextChoice) { c->action = RngAction::Unchosen; c++; } }
+	return false;
+}
+inline bool _simulate8Castle(uint rng, RngChoice* currentChoice)
+{
+	CHOICE_SETUP
+
+	// load level
+	BackgroundState bg;
+	bg.hasBackgroundRNG = false;
+	bg.inventoryOccupied = true;
+	rng = bg.startLevel(rng, AreaEntryMethod::NormalLoad);
+	// no tiles
+
+	rng = bg.advanceUntil(rng, 301);
+	LavaBubble bubbleA(0x47000, 0x4800);
+	rng = bubbleA.frameAdvance(rng);
+	while (bg.getFrames() < 369)
+	{
+		rng = bg.advanceState(rng);
+		rng = bubbleA.frameAdvance(rng);
+	}
+	LavaBubble bubbleB(0x67000, 0x5400);
+	while (bg.getFrames() < 429)
+	{
+		rng = bg.advanceState(rng);
+		rng = bubbleA.frameAdvance(rng);
+		rng = bubbleB.frameAdvance(rng);
+	}
+	// bubbleA despawns
+	while (bg.getFrames() < 498)
+	{
+		rng = bg.advanceState(rng);
+		rng = bubbleB.frameAdvance(rng);
+	}
+	// bubbleB despawns
+	rng = bg.advanceUntil(rng, 509);
+	bubbleA = LavaBubble(0x57000, 0x4e00);
+	while (bg.getFrames() < 602)
+	{
+		rng = bg.advanceState(rng);
+		rng = bubbleA.frameAdvance(rng);
+	}
+	bubbleB = LavaBubble(0x37000, 0x4000);
+	while (bg.getFrames() < 638)
+	{
+		rng = bg.advanceState(rng);
+		rng = bubbleA.frameAdvance(rng);
+		rng = bubbleB.frameAdvance(rng);
+	}
+	// bubbleA despawns
+	while (bg.getFrames() < 679)
+	{
+		rng = bg.advanceState(rng);
+		rng = bubbleB.frameAdvance(rng);
+	}
+	rng = bg.advanceState(rng);
+	rng = nsmbStep(rng); // double jump on rope
+	rng = bubbleB.frameAdvance(rng);
+	while (bg.getFrames() < 736)
+	{
+		rng = bg.advanceState(rng);
+		rng = bubbleB.frameAdvance(rng);
+	}
+	bubbleA = LavaBubble(0x57000, 0x4e00);
+	while (bg.getFrames() < 738)
+	{
+		rng = bg.advanceState(rng);
+		rng = bubbleB.frameAdvance(rng);
+		rng = bubbleA.frameAdvance(rng);
+	}
+	// bubbleB despawns
+	// unimplemented option: double jump at 749 or 782, then 814
+	while (bg.getFrames() < 772)
+	{
+		rng = bg.advanceState(rng);
+		rng = bubbleA.frameAdvance(rng);
+	}
+	bubbleB = LavaBubble(0x47000, 0x4800);
+	while (bg.getFrames() < 830)
+	{
+		rng = bg.advanceState(rng);
+		rng = bubbleA.frameAdvance(rng);
+		rng = bubbleB.frameAdvance(rng);
+	}
+	LavaBubble bubbleC(0x67000, 0x5400);
+	while (bg.getFrames() < 879)
+	{
+		rng = bg.advanceState(rng);
+		rng = bubbleA.frameAdvance(rng);
+		rng = bubbleB.frameAdvance(rng);
+		rng = bubbleC.frameAdvance(rng);
+	}
+	// bubbleA despawns
+	while (bg.getFrames() < 898)
+	{
+		rng = bg.advanceState(rng);
+		rng = bubbleB.frameAdvance(rng);
+		rng = bubbleC.frameAdvance(rng);
+	}
+	bubbleA = LavaBubble(0x77000, 0x5a00);
+	// unimplemented option: double jump at 903 instead of at rope later
+	while (bg.getFrames() < 906)
+	{
+		rng = bg.advanceState(rng);
+		rng = bubbleB.frameAdvance(rng);
+		rng = bubbleC.frameAdvance(rng);
+		rng = bubbleA.frameAdvance(rng);
+	}
+	// bubbleB despawns
+	while (bg.getFrames() < 931)
+	{
+		rng = bg.advanceState(rng);
+		rng = bubbleC.frameAdvance(rng);
+		rng = bubbleA.frameAdvance(rng);
+	}
+	rng = bg.advanceState(rng);
+	rng = nsmbStep(rng); // double jump at rope
+	rng = bubbleC.frameAdvance(rng);
+	rng = bubbleA.frameAdvance(rng);
+	while (bg.getFrames() < 953)
+	{
+		rng = bg.advanceState(rng);
+		rng = bubbleC.frameAdvance(rng);
+		rng = bubbleA.frameAdvance(rng);
+	}
+	// bubbleC despawns
+	while (bg.getFrames() < 1007)
+	{
+		rng = bg.advanceState(rng);
+		rng = bubbleA.frameAdvance(rng);
+	}
+	// door
+	rng = bg.advanceMultiple(rng, 79);
+
+	return _simulate8Castle_boss(rng, currentChoice); // we made no rng choices here yet
+}
+MEMO(simulate8Castle)
+
 bool _simulate84_end(uint rng, RngChoice* currentChoice, BackgroundState bg)
 {
 	CHOICE_SETUP
@@ -119,14 +385,20 @@ bool _simulate84_end(uint rng, RngChoice* currentChoice, BackgroundState bg)
 	currentChoice->frame = 1316;
 
 	// next level
-	//bool success = simulate8Castle(rng, nextChoice);
-	//if (!success && unchosen) currentChoice->action = RngAction::Unchosen;
-	//return success;
-	return true;
+	bool success = simulate8Castle(rng, nextChoice);
+	if (!success && unchosen) currentChoice->action = RngAction::Unchosen;
+	return success;
 }
-bool simulate84_lastDJ(uint rng, RngChoice* currentChoice, BackgroundState bg)
+bool _simulate84_lastDJ(uint rng, RngChoice* currentChoice, BackgroundState bg)
 {
 	CHOICE_SETUP
+
+	if (bg.getFrames() < 185)
+	{
+		// brick break
+		rng = bg.advanceUntil(rng, 185);
+		rng = nsmbStep(rng, 14);
+	}
 
 	rng = bg.advanceUntil(rng, 1316);
 	// optional dobule jump
@@ -159,12 +431,12 @@ inline bool _simulate84(uint rng, RngChoice* currentChoice)
 	rng = bg.startLevel(rng, AreaEntryMethod::NormalLoad);
 	rng = nsmbStep(rng, TILES_84_MAIN);
 
-	int doubleJumpFrames[] = { 86, 142, 243, 296, 370, 439, 563, 583, 635, 720 };
+	int doubleJumpFrames[] = { 86, 142, 243, 296, 371, 439, 563, 583, 635, 720 };
 	// To avoid having 2^11 checks, only the last double jump may be done if any prior one was skipped. That should cover all states.
 	// unimplemented option: technically there are other possible timings for the double jumps
 	
 	RngChoice* originalChoice = currentChoice;
-	for (int i = 0; i < std::size(doubleJumpFrames); i++)
+	for (int i = 0; i < 2; i++)
 	{
 		rng = bg.advanceUntil(rng, doubleJumpFrames[i]);
 		currentChoice->frame = doubleJumpFrames[i];
@@ -173,7 +445,31 @@ inline bool _simulate84(uint rng, RngChoice* currentChoice)
 		if (unchosen || currentChoice->action == RngAction::Skip)
 		{
 			currentChoice->action = RngAction::Skip;
-			bool success = simulate84_lastDJ(rng, nextChoice, bg);
+			bool success = _simulate84_lastDJ(rng, nextChoice, bg);
+			if (success || !unchosen) return success;
+		}
+
+		// option 2: do
+		currentChoice->action = RngAction::Do;
+		rng = nsmbStep(rng);
+		currentChoice = nextChoice;
+		nextChoice = currentChoice + 1;
+	}
+
+	// brick break
+	rng = bg.advanceUntil(rng, 185);
+	rng = nsmbStep(rng, 14);
+
+	for (int i = 2; i < std::size(doubleJumpFrames); i++)
+	{
+		rng = bg.advanceUntil(rng, doubleJumpFrames[i]);
+		currentChoice->frame = doubleJumpFrames[i];
+
+		// option 1: don't do the double jump
+		if (unchosen || currentChoice->action == RngAction::Skip)
+		{
+			currentChoice->action = RngAction::Skip;
+			bool success = _simulate84_lastDJ(rng, nextChoice, bg);
 			if (success || !unchosen) return success;
 		}
 
@@ -185,7 +481,7 @@ inline bool _simulate84(uint rng, RngChoice* currentChoice)
 	}
 
 	// this is for all double jumps taken
-	bool success = simulate84_lastDJ(rng, nextChoice, bg);
+	bool success = _simulate84_lastDJ(rng, currentChoice, bg);
 	if (success) return true;
 
 	if (unchosen) { RngChoice* c = originalChoice; while (c < nextChoice) { c->action = RngAction::Unchosen; c++; } }
@@ -275,6 +571,15 @@ inline bool _simulate83(uint rng, RngChoice* currentChoice)
 		WaterSimulator83 sim(standard83, bgWithState);
 		uint rng2 = sim.run();
 		nextChoice = standard83.choiceReport(currentChoice);
+		bool success = _simulate83_endArea(rng2, nextChoice);
+		if (success) return true;
+		if (unchosen) { RngChoice* c = currentChoice; while (c < nextChoice) { c->action = RngAction::Unchosen; c++; } }
+	}
+	if (unchosen || moreBubbles4_83.checkChoice(currentChoice))
+	{
+		WaterSimulator83 sim(moreBubbles4_83, bgWithState);
+		uint rng2 = sim.run();
+		nextChoice = moreBubbles4_83.choiceReport(currentChoice);
 		bool success = _simulate83_endArea(rng2, nextChoice);
 		if (success) return true;
 		if (unchosen) { RngChoice* c = currentChoice; while (c < nextChoice) { c->action = RngAction::Unchosen; c++; } }
