@@ -2028,10 +2028,10 @@ inline bool _simulate51(uint rng, RngChoice* currentChoice)
 
 	rng = bg_rng.advanceUntil(rng, 22);
 	bg_rng.beginRemoveInventory();
-	rng = bg_rng.advanceUntil(rng, 1175);
+	rng = bg_rng.advanceUntil(rng, 1174);
 
 	// optional double jump at end
-	currentChoice->frame = 1175;
+	currentChoice->frame = 1174;
 	if (unchosen || currentChoice->action == RngAction::Do)
 	{
 		uint rng2 = nsmbStep(rng);
@@ -2125,7 +2125,7 @@ bool _simulate1Tower_end(uint rng, RngChoice* currentChoice, BackgroundState bg)
 	if (postStandardRNG(rng, 2) != 0)
 		return false;
 
-	currentChoice->frame = 1455;
+	currentChoice->frame = 1451;
 	currentChoice->action = RngAction::EndOfLevel;
 
 	bool success = simulate1Cannon(rng, nextChoice);
@@ -2161,21 +2161,21 @@ inline bool _simulate1Tower(uint rng, RngChoice* currentChoice)
 	rng = nsmbStep(rng); // required? wall jump
 	rng = bg_rng.advanceUntil(rng, 586);
 	rng = nsmbStep(rng); // required? double jump
-	rng = bg_rng.advanceUntil(rng, 642);
+	rng = bg_rng.advanceUntil(rng, 641);
 	rng = nsmbStep(rng); // required wall jump
-	rng = bg_rng.advanceUntil(rng, 659);
+	rng = bg_rng.advanceUntil(rng, 657);
 	rng = nsmbStep(rng); // required wall jump
-	rng = bg_rng.advanceUntil(rng, 675);
+	rng = bg_rng.advanceUntil(rng, 673);
 	rng = nsmbStep(rng); // required wall jump
 	rng = bg_rng.advanceUntil(rng, 796);
 	rng = nsmbStep(rng); // required wall jump
-	rng = bg_rng.advanceUntil(rng, 818);
+	rng = bg_rng.advanceUntil(rng, 817);
 	rng = nsmbStep(rng); // required wall jump
-	rng = bg_rng.advanceUntil(rng, 840);
+	rng = bg_rng.advanceUntil(rng, 838);
 	rng = nsmbStep(rng); // required wall jump
 
 	// door
-	rng = bg_rng.advanceUntil(rng, 857);
+	rng = bg_rng.advanceUntil(rng, 855);
 	rng = bg_rng.advanceMultiple(rng, 114); // transition time
 	// to the wall jump in brick room
 	rng = bg_rng.advanceMultiple(rng, 226);
@@ -2183,17 +2183,17 @@ inline bool _simulate1Tower(uint rng, RngChoice* currentChoice)
 		const int TRANSITION_FRAMES = bg_rng.getFrames() - 975;
 		rng = nsmbStep(rng);
 
-		rng = bg_rng.advanceUntil(rng, 1053 + TRANSITION_FRAMES);
+		rng = bg_rng.advanceUntil(rng, 1051 + TRANSITION_FRAMES);
 		rng = nsmbStep(rng, 14); // brick
-		rng = bg_rng.advanceUntil(rng, 1085 + TRANSITION_FRAMES);
+		rng = bg_rng.advanceUntil(rng, 1083 + TRANSITION_FRAMES);
 		rng = nsmbStep(rng, 14); // brick
-		rng = bg_rng.advanceUntil(rng, 1116 + TRANSITION_FRAMES);
+		rng = bg_rng.advanceUntil(rng, 1114 + TRANSITION_FRAMES);
 		rng = nsmbStep(rng, 14); // brick
-		rng = bg_rng.advanceUntil(rng, 1176 + TRANSITION_FRAMES);
+		rng = bg_rng.advanceUntil(rng, 1174 + TRANSITION_FRAMES);
 		rng = nsmbStep(rng); // required wall jump
-		rng = bg_rng.advanceUntil(rng, 1237 + TRANSITION_FRAMES);
+		rng = bg_rng.advanceUntil(rng, 1235 + TRANSITION_FRAMES);
 		rng = nsmbStep(rng, 14 * 2); // bricks
-		rng = bg_rng.advanceUntil(rng, 1285 + TRANSITION_FRAMES);
+		rng = bg_rng.advanceUntil(rng, 1283 + TRANSITION_FRAMES);
 		rng = bg_rng.advanceMultiple(rng, 32); // pipe
 	}
 
@@ -2204,30 +2204,30 @@ inline bool _simulate1Tower(uint rng, RngChoice* currentChoice)
 	rng = nsmbStep(rng, TILES_1TOWER_SUB);
 	rng = bg_rng.advanceUntil(rng, 0);
 	{
-		const int FRAMES_END = 1287;
+		const int FRAMES_END = 1285;
 
-		// optional double jump f1408 or end (f1452)
+		// optional double jump f1406 or end (f1450)
 		rng = bg_rng.advanceUntil(rng, 1408 - FRAMES_END);
 		if (unchosen || currentChoice->action == RngAction::Skip)
 		{
-			currentChoice->frame = 1408;
+			currentChoice->frame = 1406;
 			currentChoice->action = RngAction::Skip;
 			bool success = _simulate1Tower_end(rng, nextChoice, bg_rng);
 			if (success) return true;
 		}
-		if (unchosen || (currentChoice->action == RngAction::Do && currentChoice->frame == 1408))
+		if (unchosen || (currentChoice->action == RngAction::Do && currentChoice->frame == 1406))
 		{
-			currentChoice->frame = 1408;
+			currentChoice->frame = 1406;
 			currentChoice->action = RngAction::Do;
 			uint rng2 = nsmbStep(rng);
 			bool success = _simulate1Tower_end(rng2, nextChoice, bg_rng);
 			if (success) return true;
 		}
-		if (unchosen || (currentChoice->action == RngAction::Do && currentChoice->frame == 1452))
+		if (unchosen || (currentChoice->action == RngAction::Do && currentChoice->frame == 1450))
 		{
-			currentChoice->frame = 1452;
+			currentChoice->frame = 1450;
 			currentChoice->action = RngAction::Do;
-			uint rng2 = bg_rng.advanceUntil(rng, 1453 - FRAMES_END);
+			uint rng2 = bg_rng.advanceUntil(rng, 1451 - FRAMES_END);
 			rng2 = nsmbStep(rng2);
 			bool success = _simulate1Tower_end(rng2, nextChoice, bg_rng);
 			if (success) return true;
@@ -2302,13 +2302,13 @@ bool _simulate12_hyperspeed(uint rng, RngChoice* currentChoice, BackgroundState 
 	const int bricksBroken[] = { 1, 2, 1, 1, 1, 2 };
 	int framesToBg = bg.timeToNextRNG();
 
-	//if (unchosen || (currentChoice->action == RngAction::Skip))
-	//{
-	//	currentChoice->action = RngAction::Skip;
-	//	currentChoice->frame = FIRST_BRICK;
-	//	bool success = _simulate12_flagpole(rng, nextChoice, bg);
-	//	if (success) return true;
-	//}
+	if (unchosen || (currentChoice->action == RngAction::Skip))
+	{
+		currentChoice->action = RngAction::Skip;
+		currentChoice->frame = FIRST_BRICK;
+		bool success = _simulate12_flagpole(rng, nextChoice, bg);
+		if (success) return true;
+	}
 	if (unchosen)
 	{
 		currentChoice->action = RngAction::Do;
@@ -2317,7 +2317,6 @@ bool _simulate12_hyperspeed(uint rng, RngChoice* currentChoice, BackgroundState 
 		{
 			int bricks = bricksBroken[bg.getFrames() - FIRST_BRICK];
 			bool checkThisFrame = (tried & (1 << bricks)) == 0;
-			checkThisFrame = checkThisFrame && bricks == 1; // if we break 1, we get exactly 69,000 points at 1-T end
 
 			if (checkThisFrame)
 			{
