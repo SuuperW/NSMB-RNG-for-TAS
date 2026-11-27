@@ -1324,7 +1324,7 @@ uint _simulate5GhostMain(uint rng)
 	}
 	broozerE.beginAttack();
 	broozerE.direction = 0;
-	for (; frame < 476; frame++)
+	for (; frame < 475; frame++)
 	{
 		rng = bg.advanceState(rng);
 		rng = broozerB.frameAdvance(rng);
@@ -1343,7 +1343,7 @@ uint _simulate5GhostMain(uint rng)
 		rng = broozerE.frameAdvance(rng);
 	}
 	rng = broozerG.endAttack(rng);
-	for (; frame < 487; frame++)
+	for (; frame < 490; frame++)
 	{
 		rng = bg.advanceState(rng);
 		rng = broozerC.frameAdvance(rng);
@@ -1358,7 +1358,7 @@ uint _simulate5GhostMain(uint rng)
 	rng = broozerG.frameAdvance(rng);
 	rng = broozerE.frameAdvance(rng);
 	frame++;
-	for (; frame < 525; frame++)
+	for (; frame < 524; frame++)
 	{
 		rng = bg.advanceState(rng);
 		rng = broozerC.frameAdvance(rng);
@@ -1367,7 +1367,7 @@ uint _simulate5GhostMain(uint rng)
 		rng = broozerE.frameAdvance(rng);
 	}
 	rng = broozerD.endAttack(rng);
-	for (; frame < 527; frame++)
+	for (; frame < 526; frame++)
 	{
 		rng = bg.advanceState(rng);
 		rng = broozerC.frameAdvance(rng);
@@ -1379,7 +1379,7 @@ uint _simulate5GhostMain(uint rng)
 	broozerB.blockLeft = 0xfcfff;
 	broozerB.blockRight = 0x134000; // yes, it starts inside a block
 	rng = broozerB.startWalking(rng);
-	for (; frame < 542; frame++)
+	for (; frame < 541; frame++)
 	{
 		rng = bg.advanceState(rng);
 		rng = broozerC.frameAdvance(rng);
@@ -1389,7 +1389,7 @@ uint _simulate5GhostMain(uint rng)
 		rng = broozerB.frameAdvance(rng);
 	}
 	// broozerE stunned by ground pound
-	for (; frame < 546; frame++)
+	for (; frame < 545; frame++)
 	{
 		rng = bg.advanceState(rng);
 		rng = broozerC.frameAdvance(rng);
@@ -1399,7 +1399,7 @@ uint _simulate5GhostMain(uint rng)
 		rng = broozerB.frameAdvance(rng);
 	}
 	broozerB.beginAttack();
-	for (; frame < 556; frame++)
+	for (; frame < 555; frame++)
 	{
 		rng = bg.advanceState(rng);
 		rng = broozerC.frameAdvance(rng);
@@ -1409,7 +1409,7 @@ uint _simulate5GhostMain(uint rng)
 	}
 	Broozer broozerF(0x108000, false); // the one that opens the secret
 	rng = broozerF.startWalking(rng);
-	for (; frame < 559; frame++)
+	for (; frame < 558; frame++)
 	{
 		rng = bg.advanceState(rng);
 		rng = broozerC.frameAdvance(rng);
@@ -1420,7 +1420,7 @@ uint _simulate5GhostMain(uint rng)
 	}
 	broozerF.beginAttack();
 	broozerF.direction = 0;
-	for (; frame < 560; frame++)
+	for (; frame < 559; frame++)
 	{
 		rng = bg.advanceState(rng);
 		rng = broozerC.frameAdvance(rng);
@@ -1430,7 +1430,7 @@ uint _simulate5GhostMain(uint rng)
 		rng = broozerF.frameAdvance(rng);
 	}
 	// broozerC despawns
-	for (; frame < 573; frame++)
+	for (; frame < 572; frame++)
 	{
 		rng = bg.advanceState(rng);
 		rng = broozerD.frameAdvance(rng);
@@ -1439,7 +1439,7 @@ uint _simulate5GhostMain(uint rng)
 		rng = broozerF.frameAdvance(rng);
 	}
 	rng = broozerB.endAttack(rng);
-	for (; frame < 580; frame++)
+	for (; frame < 579; frame++)
 	{
 		rng = bg.advanceState(rng);
 		rng = broozerD.frameAdvance(rng);
@@ -1448,7 +1448,7 @@ uint _simulate5GhostMain(uint rng)
 		rng = broozerF.frameAdvance(rng);
 	}
 	rng = broozerF.breakWall(rng);
-	for (; frame < 606; frame++)
+	for (; frame < 605; frame++)
 	{
 		rng = bg.advanceState(rng);
 		rng = broozerD.frameAdvance(rng);
@@ -1465,7 +1465,7 @@ uint _simulate5GhostMain(uint rng)
 	rng = broozerB.frameAdvance(rng);
 	rng = broozerF.frameAdvance(rng);
 	frame++;
-	for (; frame < 615; frame++)
+	for (; frame < 614; frame++)
 	{
 		rng = bg.advanceState(rng);
 		rng = broozerD.frameAdvance(rng);
@@ -1476,7 +1476,7 @@ uint _simulate5GhostMain(uint rng)
 	}
 	rng = broozerF.breakWall(rng);
 	// unimplemented option: we could have an option of two double jumps somewhere in here
-	for (; frame < 654; frame++)
+	for (; frame < 653; frame++)
 	{
 		rng = bg.advanceState(rng);
 		rng = broozerD.frameAdvance(rng);
@@ -1486,7 +1486,7 @@ uint _simulate5GhostMain(uint rng)
 		rng = broozerF.frameAdvance(rng);
 	}
 	rng = broozerF.breakWall(rng);
-	for (; frame < 692; frame++)
+	for (; frame < 691; frame++)
 	{
 		rng = bg.advanceState(rng);
 		rng = broozerD.frameAdvance(rng);
@@ -1496,7 +1496,7 @@ uint _simulate5GhostMain(uint rng)
 		rng = broozerF.frameAdvance(rng);
 	}
 	rng = broozerF.breakWall(rng);
-	for (; frame < 731; frame++)
+	for (; frame < 730; frame++)
 	{
 		rng = bg.advanceState(rng);
 		rng = broozerD.frameAdvance(rng);
@@ -1506,7 +1506,7 @@ uint _simulate5GhostMain(uint rng)
 		rng = broozerF.frameAdvance(rng);
 	}
 	rng = broozerF.breakWall(rng);
-	for (; frame < 751; frame++)
+	for (; frame < 750; frame++)
 	{
 		rng = bg.advanceState(rng);
 		rng = broozerD.frameAdvance(rng);
@@ -1522,7 +1522,7 @@ uint _simulate5GhostMain(uint rng)
 	rng = broozerE.frameAdvance(rng);
 	rng = broozerB.frameAdvance(rng);
 	rng = broozerF.frameAdvance(rng);
-	for (; frame < 769; frame++)
+	for (; frame < 768; frame++)
 	{
 		rng = bg.advanceState(rng);
 		rng = broozerD.frameAdvance(rng);
@@ -1532,7 +1532,7 @@ uint _simulate5GhostMain(uint rng)
 		rng = broozerF.frameAdvance(rng);
 	}
 	rng = broozerF.breakWall(rng);
-	for (; frame < 814; frame++)
+	for (; frame < 813; frame++)
 	{
 		rng = bg.advanceState(rng);
 		rng = broozerD.frameAdvance(rng);
@@ -1561,8 +1561,8 @@ inline bool _simulate5Ghost(uint rng, RngChoice* currentChoice)
 	// no tiles
 	rng = bg.advanceUntil(rng, 0);
 
-	constexpr int ELEVATOR_START = 816;
-	rng = bg.advanceUntil(rng, 894 - ELEVATOR_START);
+	constexpr int ELEVATOR_START = 815;
+	rng = bg.advanceUntil(rng, 893 - ELEVATOR_START);
 	rng = nsmbStep(rng); // wall jump
 	rng = bg.advanceUntil(rng, 156);
 	rng = nsmbStep(rng); // wall jump
@@ -1572,13 +1572,13 @@ inline bool _simulate5Ghost(uint rng, RngChoice* currentChoice)
 	rng = nsmbStep(rng); // wall jump
 	rng = bg.advanceUntil(rng, 388);
 	rng = nsmbStep(rng); // wall jump
-	rng = bg.advanceUntil(rng, 1283 - ELEVATOR_START);
+	rng = bg.advanceUntil(rng, 1282 - ELEVATOR_START);
 	rng = nsmbStep(rng); // wall jump
-	rng = bg.advanceUntil(rng, 1429 - ELEVATOR_START);
+	rng = bg.advanceUntil(rng, 1428 - ELEVATOR_START);
 	rng = nsmbStep(rng); // wall jump
-	rng = bg.advanceUntil(rng, 1507 - ELEVATOR_START);
+	rng = bg.advanceUntil(rng, 1506 - ELEVATOR_START);
 	rng = nsmbStep(rng); // wall jump
-	rng = bg.advanceUntil(rng, 1569 - ELEVATOR_START);
+	rng = bg.advanceUntil(rng, 1568 - ELEVATOR_START);
 	// door
 	rng = bg.advanceMultiple(rng, 79);
 
@@ -1592,7 +1592,7 @@ inline bool _simulate5Ghost(uint rng, RngChoice* currentChoice)
 
 	// no options
 	currentChoice->action = RngAction::EndOfLevel;
-	currentChoice->frame = 1701;
+	currentChoice->frame = 1700;
 
 	bool success = simulate5Cannon(rng, nextChoice);
 	if (!success && unchosen) currentChoice->action = RngAction::Unchosen;
