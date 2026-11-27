@@ -689,7 +689,7 @@ bool _simulate82_end_validate(uint rng, RngChoice* currentChoice)
 		return false;
 
 	currentChoice->action = RngAction::EndOfLevel;
-	currentChoice->frame = 1657;
+	currentChoice->frame = 1656;
 
 	// next level
 	bool success = simulate8Tower(rng, nextChoice);
@@ -795,7 +795,7 @@ inline bool _simulate82(uint rng, RngChoice* currentChoice)
 	rng = _simulate82_postSkeet(rng, bg);
 
 	// option: double jump
-	currentChoice->frame = 1657;
+	currentChoice->frame = 1656;
 	if (unchosen || currentChoice->action == RngAction::Do)
 	{
 		uint doRng = nsmbStep(rng);
