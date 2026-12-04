@@ -2345,6 +2345,7 @@ inline bool _simulate1Tower(uint rng, RngChoice* currentChoice)
 }
 MEMO(simulate1Tower);
 
+// unimplemented option: point-avoiding stuff is no longer entirely necessary
 bool _simulate12_end(uint rng, RngChoice* currentChoice)
 {
 	CHOICE_SETUP
@@ -2365,7 +2366,7 @@ bool _simulate12_flagpole(uint rng, RngChoice* currentChoice, BackgroundState bg
 {
 	CHOICE_SETUP
 
-	rng = bg.advanceUntil(rng, 1512);
+	rng = bg.advanceUntil(rng, 1510);
 	rng = bg.advanceMultiple(rng, 2); // goes for 1 frame after actorTimer, then 1 more again right before unload
 
 	// load end area
@@ -2373,7 +2374,7 @@ bool _simulate12_flagpole(uint rng, RngChoice* currentChoice, BackgroundState bg
 	rng = nsmbStep(rng, TILES_12_SUB);
 	
 	// optinal double jump
-	currentChoice->frame = 1620;
+	currentChoice->frame = 1618;
 	if (unchosen || currentChoice->action == RngAction::Do)
 	{
 		uint rng2 = nsmbStep(rng);
@@ -2395,17 +2396,20 @@ bool _simulate12_hyperspeed(uint rng, RngChoice* currentChoice, BackgroundState 
 {
 	CHOICE_SETUP
 
-	rng = bg.advanceUntil(rng, 598);
+	rng = bg.advanceUntil(rng, 597);
 	rng = nsmbStep(rng); // throw koopa shell
 
 	// no brick break option due to coins
-	rng = bg.advanceUntil(rng, 1006);
+	rng = bg.advanceUntil(rng, 1005);
 	rng = nsmbStep(rng); // wall jump with star
 
-	const int FIRST_BRICK = 1197;
+	rng = bg.advanceUntil(rng, 1184);
+	rng = nsmbStep(rng, 14); // corner boost brick
+
+	const int FIRST_BRICK = 1192;
 	rng = bg.advanceUntil(rng, FIRST_BRICK);
 	// earliest brick breaking option
-	const int bricksBroken[] = { 1, 2, 1, 1, 1, 2 };
+	const int bricksBroken[] = { 1, 2, 1, 1, 2, 1 };
 	int framesToBg = bg.timeToNextRNG();
 
 	if (unchosen || (currentChoice->action == RngAction::Skip))
@@ -2453,15 +2457,15 @@ bool _simulate12_preHyperspeed(uint rng, RngChoice* currentChoice, BackgroundSta
 {
 	CHOICE_SETUP
 
-	rng = bg.advanceUntil(rng, 394);
+	rng = bg.advanceUntil(rng, 393);
 	rng = nsmbStep(rng, 14); // required brick
 
-	rng = bg.advanceUntil(rng, 429);
+	rng = bg.advanceUntil(rng, 428);
 	rng = nsmbStep(rng, 14); // brick for corner boost
 
-	rng = bg.advanceUntil(rng, 449);
+	rng = bg.advanceUntil(rng, 448);
 	// optinal double jump
-	currentChoice->frame = 449;
+	currentChoice->frame = 448;
 	if (unchosen || currentChoice->action == RngAction::Do)
 	{
 		uint rng2 = nsmbStep(rng);
@@ -2483,9 +2487,9 @@ bool _simulate12_goomba(uint rng, RngChoice* currentChoice, BackgroundState bg)
 {
 	CHOICE_SETUP
 
-	rng = bg.advanceUntil(rng, 381);
+	rng = bg.advanceUntil(rng, 380);
 	// optinal double jump
-	currentChoice->frame = 381;
+	currentChoice->frame = 380;
 	if (unchosen || currentChoice->action == RngAction::Do)
 	{
 		uint rng2 = nsmbStep(rng);
@@ -2507,15 +2511,15 @@ bool _simulate12_scoreAvoidingBrick(uint rng, RngChoice* currentChoice, Backgrou
 {
 	CHOICE_SETUP
 
-	rng = bg.advanceUntil(rng, 293);
+	rng = bg.advanceUntil(rng, 292);
 	rng = nsmbStep(rng, 14); // brick, we cannot break a later one because those have coins
 
-	rng = bg.advanceUntil(rng, 318);
+	rng = bg.advanceUntil(rng, 317);
 	rng = nsmbStep(rng, 14); // corner boosting brick, no timing option
 
-	rng = bg.advanceUntil(rng, 334);
+	rng = bg.advanceUntil(rng, 333);
 	// optinal double jump
-	currentChoice->frame = 334;
+	currentChoice->frame = 333;
 	if (unchosen || currentChoice->action == RngAction::Do)
 	{
 		uint rng2 = nsmbStep(rng);
@@ -2552,13 +2556,13 @@ inline bool _simulate12(uint rng, RngChoice* currentChoice)
 	if (redResult.powerup != ENEMY_POWERUP_SHELL)
 		return false;
 
-	rng = bg.advanceUntil(rng, 165);
+	rng = bg.advanceUntil(rng, 164);
 	rng = nsmbStep(rng); // wall jump on flying block
 
 	// technically there is an option to do this 1 frame sooner, but I think we have enough
-	rng = bg.advanceUntil(rng, 287);
+	rng = bg.advanceUntil(rng, 286);
 	// optinal double jump
-	currentChoice->frame = 287;
+	currentChoice->frame = 286;
 	if (unchosen || currentChoice->action == RngAction::Do)
 	{
 		uint rng2 = nsmbStep(rng);
