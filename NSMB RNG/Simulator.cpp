@@ -1816,7 +1816,7 @@ inline bool _simulate53(uint rng, RngChoice* currentChoice)
 MEMO(simulate53);
 
 constexpr int FRAMES_52_MAIN = 78;
-constexpr int FRAMES_52_LAST = 1332;
+constexpr int FRAMES_52_LAST = 1330;
 bool _simulate52_end(uint rng, RngChoice* currentChoice)
 {
 	CHOICE_SETUP
@@ -1841,26 +1841,26 @@ bool _simulate52_more(uint rng, RngChoice* currentChoice, BackgroundState bg)
 {
 	CHOICE_SETUP
 
-	rng = bg.advanceUntil(rng, 592 - FRAMES_52_MAIN);
+	rng = bg.advanceUntil(rng, 590 - FRAMES_52_MAIN);
 	rng = nsmbStep(rng, 14); // brick in pirahna section
-	rng = bg.advanceUntil(rng, 774 - FRAMES_52_MAIN);
+	rng = bg.advanceUntil(rng, 772 - FRAMES_52_MAIN);
 	rng = nsmbStep(rng, 14); // corner boost
-	rng = bg.advanceUntil(rng, 804 - FRAMES_52_MAIN);
+	rng = bg.advanceUntil(rng, 802 - FRAMES_52_MAIN);
 	rng = nsmbStep(rng, 14); // corner boost
-	rng = bg.advanceUntil(rng, 920 - FRAMES_52_MAIN);
+	rng = bg.advanceUntil(rng, 918 - FRAMES_52_MAIN);
 	rng = nsmbStep(rng); // required double jump
-	rng = bg.advanceUntil(rng, 1162 - FRAMES_52_MAIN);
+	rng = bg.advanceUntil(rng, 1160 - FRAMES_52_MAIN);
 	rng = nsmbStep(rng, 14); // corner boost
 
-	// unimplemented option: double jump at 1203
+	// unimplemented option: double jump at 1201
 
-	rng = bg.advanceUntil(rng, 1262 - FRAMES_52_MAIN);
+	rng = bg.advanceUntil(rng, 1260 - FRAMES_52_MAIN);
 	rng = nsmbStep(rng, 14); // brick to push Mario down
-	rng = bg.advanceUntil(rng, 1271 - FRAMES_52_MAIN);
+	rng = bg.advanceUntil(rng, 1269 - FRAMES_52_MAIN);
 	rng = nsmbStep(rng); // double jump
-	rng = bg.advanceUntil(rng, 1296 - FRAMES_52_MAIN);
+	rng = bg.advanceUntil(rng, 1294 - FRAMES_52_MAIN);
 	rng = nsmbStep(rng); // wall jump
-	rng = bg.advanceUntil(rng, 1330 - FRAMES_52_MAIN);
+	rng = bg.advanceUntil(rng, 1328 - FRAMES_52_MAIN);
 	rng = bg.advanceMultiple(rng, 3); // 2 after timer stops, plus one more at unload
 
 	// load main area
@@ -1908,10 +1908,10 @@ bool _simulate52_middle(uint rng, RngChoice* currentChoice, BackgroundState bg)
 {
 	CHOICE_SETUP
 
-	rng = bg.advanceUntil(rng, 567 - FRAMES_52_MAIN);
+	rng = bg.advanceUntil(rng, 566 - FRAMES_52_MAIN);
 
 	// optional double jump
-	currentChoice->frame = 567;
+	currentChoice->frame = 566;
 	if (unchosen || currentChoice->action == RngAction::Do)
 	{
 		currentChoice->action = RngAction::Do;
@@ -2355,7 +2355,7 @@ bool _simulate12_end(uint rng, RngChoice* currentChoice)
 	if (postStandardRNG(rng, 3) != 0)
 		return false;
 
-	currentChoice->frame = 1621;
+	currentChoice->frame = 1618;
 	currentChoice->action = RngAction::EndOfLevel;
 
 	bool success = simulate1Tower(rng, nextChoice);
@@ -2367,7 +2367,7 @@ bool _simulate12_flagpole(uint rng, RngChoice* currentChoice, BackgroundState bg
 	CHOICE_SETUP
 
 	rng = bg.advanceUntil(rng, 1510);
-	rng = bg.advanceMultiple(rng, 2); // goes for 1 frame after actorTimer, then 1 more again right before unload
+	rng = bg.advanceMultiple(rng, 3); // goes for 2 frames after actorTimer, then 1 more again right before unload
 
 	// load end area
 	rng = nsmbStep(rng); // inventory timer (no BG here)
@@ -2406,10 +2406,11 @@ bool _simulate12_hyperspeed(uint rng, RngChoice* currentChoice, BackgroundState 
 	rng = bg.advanceUntil(rng, 1184);
 	rng = nsmbStep(rng, 14); // corner boost brick
 
-	const int FIRST_BRICK = 1192;
+	// skipping 
+	const int FIRST_BRICK = 1196; //1192; // breaking earlier than this defeats a goomba for 400 pts
 	rng = bg.advanceUntil(rng, FIRST_BRICK);
 	// earliest brick breaking option
-	const int bricksBroken[] = { 1, 2, 1, 1, 2, 1 };
+	const int bricksBroken[] = { /*1, 2, 1, 1,*/ 2, 1 };
 	int framesToBg = bg.timeToNextRNG();
 
 	if (unchosen || (currentChoice->action == RngAction::Skip))
