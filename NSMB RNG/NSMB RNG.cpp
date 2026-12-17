@@ -895,26 +895,26 @@ int main()
 	const auto start = std::chrono::steady_clock::now();
 #endif
 	// debug
-	int i = 0;
+	//int i = 0;
 	//choices[i].count = 4;
 	//choices[i].frame = 100; choices[i++].action = RngAction::Do;
 	//choices[i].frame = 1315; choices[i++].action = RngAction::EndOfLevel;
 
-	//choices[i].frame = 287; choices[i++].action = RngAction::Do;
-	//choices[i].frame = 334; choices[i++].action = RngAction::Do;
-	//choices[i].frame = 381; choices[i++].action = RngAction::Do;
-	//choices[i].frame = 449; choices[i++].action = RngAction::Do;
+	//choices[i].frame = 286; choices[i++].action = RngAction::Skip;
+	//choices[i].frame = 333; choices[i++].action = RngAction::Do;
+	//choices[i].frame = 380; choices[i++].action = RngAction::Skip;
+	//choices[i].frame = 448; choices[i++].action = RngAction::Skip;
 	//choices[i].frame = 1197; choices[i++].action = RngAction::Do;
-	//choices[i].frame = 1620; choices[i++].action = RngAction::Do;
-	//choices[i].frame = 1621; choices[i++].action = RngAction::EndOfLevel;
+	//choices[i].frame = 1618; choices[i++].action = RngAction::Skip;
+	//choices[i].frame = 1618; choices[i++].action = RngAction::EndOfLevel;
 	//// 1-T
-	//choices[i].frame = 1408; choices[i++].action = RngAction::Do;
-	//choices[i].frame = 1455; choices[i++].action = RngAction::EndOfLevel;
+	//choices[i].frame = 1406; choices[i++].action = RngAction::Do;
+	//choices[i].frame = 1451; choices[i++].action = RngAction::EndOfLevel;
 
 	//choices[i].frame = 89; choices[i++].action = RngAction::Skip;
 	//choices[i].frame = 691; choices[i++].action = RngAction::EndOfLevel;
 
-	//choices[i].frame = 1175; choices[i++].action = RngAction::Skip;
+	//choices[i].frame = 1174; choices[i++].action = RngAction::Do;
 	//choices[i].frame = 1175; choices[i++].action = RngAction::EndOfLevel;
 	//// 5-2
 	//choices[i].frame = 122; choices[i++].action = RngAction::Do;
@@ -923,22 +923,22 @@ int main()
 	//choices[i].frame = 162; choices[i++].action = RngAction::Do;
 
 	//choices[i].frame = 348; choices[i++].action = RngAction::Do;
-	//choices[i].frame = 567; choices[i++].action = RngAction::Skip;
-	//choices[i].frame = 1478; choices[i++].action = RngAction::Skip;
+	//choices[i].frame = 566; choices[i++].action = RngAction::Do;
+	//choices[i].frame = 1476; choices[i++].action = RngAction::Skip;
 	//choices[i].frame = 1478; choices[i++].action = RngAction::EndOfLevel;
 	//// 5-3
-	//choices[i].frame = 854; choices[i++].action = RngAction::Do;
-	//choices[i].frame = 1191; choices[i++].action = RngAction::Do;
+	//choices[i].frame = 856; choices[i++].action = RngAction::Do;
+	//choices[i].frame = 1191; choices[i++].action = RngAction::Skip;
 	//choices[i].frame = 1191; choices[i++].action = RngAction::EndOfLevel;
 
-	//choices[i].frame = 1701; choices[i++].action = RngAction::EndOfLevel;
+	//choices[i].frame = 1700; choices[i++].action = RngAction::EndOfLevel;
 
 	//choices[i].frame = 89; choices[i++].action = RngAction::Do;
 	//choices[i].frame = 690; choices[i++].action = RngAction::EndOfLevel;
 	//// 8-1
 	//choices[i].frame = 90; choices[i++].action = RngAction::Do;
 	//choices[i].frame = 298; choices[i++].action = RngAction::Skip;
-	//choices[i].frame = 1131; choices[i++].action = RngAction::Skip;
+	//choices[i].frame = 1131; choices[i++].action = RngAction::Do;
 	//choices[i].frame = 1132; choices[i++].action = RngAction::EndOfLevel;
 
 	//choices[i].frame = 1657; choices[i++].action = RngAction::Skip;
@@ -971,7 +971,7 @@ int main()
 	//choices[i].frame = 1182; choices[i++].action = RngAction::Skip;
 	//choices[i].frame = 1929; choices[i++].action = RngAction::EndOfLevel;
 
-	//bool success = simulate_any_percent(0x27085, &choices[0]);
+	//bool success = simulate_any_percent(0x61c9, &choices[0]);
 	//if (!success) return -1;
 	//else return 0;
 

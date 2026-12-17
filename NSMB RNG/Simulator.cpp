@@ -196,7 +196,7 @@ bool _simulate8Castle_boss(uint rng, RngChoice* currentChoice)
 	if (unchosen) { currentChoice->action = RngAction::Unchosen; currentChoice->count = 0; }
 	return false;
 }
-bool _simulate8Castle_fifth(uint rng, LavaBubble bubbleA, LavaBubble bubbleB, RngChoice* currentChoice)
+bool _simulate8Castle_fifth(uint rng, LavaBubble bubbleA, LavaBubble bubbleB, bool didPreRopeDj, RngChoice* currentChoice)
 {
 	CHOICE_SETUP
 
@@ -217,7 +217,7 @@ bool _simulate8Castle_fifth(uint rng, LavaBubble bubbleA, LavaBubble bubbleB, Rn
 		rng = bubbleC.frameAdvance(rng);
 	}
 	frame++;
-	rng = nsmbStep(rng); // double jump at rope
+	if (!didPreRopeDj) rng = nsmbStep(rng); // double jump at rope
 	rng = bubbleB.frameAdvance(rng);
 	rng = bubbleC.frameAdvance(rng);
 	while (frame < 953)
@@ -268,20 +268,20 @@ bool _simulate8Castle_fourth(uint rng, LavaBubble bubbleA, LavaBubble bubbleB, R
 	{
 		uint doRng = nsmbStep(rng);
 		currentChoice->action = RngAction::Do;
-		bool success = _simulate8Castle_fifth(doRng, bubbleB, bubbleC, nextChoice);
+		bool success = _simulate8Castle_fifth(doRng, bubbleB, bubbleC, true, nextChoice);
 		if (success) return true;
 	}
 	if (unchosen || currentChoice->action == RngAction::Skip)
 	{
 		currentChoice->action = RngAction::Skip;
-		bool success = _simulate8Castle_fifth(rng, bubbleB, bubbleC, nextChoice);
+		bool success = _simulate8Castle_fifth(rng, bubbleB, bubbleC, false, nextChoice);
 		if (success) return true;
 	}
 
 	if (unchosen) currentChoice->action = RngAction::Unchosen;
 	return false;
 }
-bool _simulate8Castle_third(uint rng, LavaBubble bubbleA, LavaBubble bubbleB, bool didFirstDj, RngChoice* currentChoice)
+bool _simulate8Castle_third(uint rng, LavaBubble bubbleA, LavaBubble bubbleB, bool didSecondDj, RngChoice* currentChoice)
 {
 	CHOICE_SETUP
 
@@ -293,8 +293,8 @@ bool _simulate8Castle_third(uint rng, LavaBubble bubbleA, LavaBubble bubbleB, bo
 		rng = bubbleB.frameAdvance(rng);
 	}
 
-	// optional double jump, but only if we did the first DJ
-	if (didFirstDj && (unchosen || currentChoice->action == RngAction::Do))
+	// optional double jump, but only if we didn't do the first DJ
+	if (!didSecondDj && (unchosen || currentChoice->action == RngAction::Do))
 	{
 		uint doRng = nsmbStep(rng);
 		doRng = bubbleA.frameAdvance(doRng);
@@ -304,12 +304,12 @@ bool _simulate8Castle_third(uint rng, LavaBubble bubbleA, LavaBubble bubbleB, bo
 		bool success = _simulate8Castle_fourth(doRng, bubbleA, bubbleB, nextChoice);
 		if (success) return true;
 	}
-	if (unchosen || !didFirstDj || currentChoice->action == RngAction::Skip)
+	if (unchosen || !didSecondDj || currentChoice->action == RngAction::Skip)
 	{
 		uint skipRng = bubbleA.frameAdvance(rng);
 		skipRng = bubbleB.frameAdvance(skipRng);
 		RngChoice* choiceToPass = currentChoice;
-		if (didFirstDj) // If we didn't do the first DJ, this one wasn't even an option.
+		if (!didSecondDj) // If we did the second DJ, this one wasn't even an option.
 		{
 			currentChoice->frame = 813;
 			currentChoice->action = RngAction::Skip;
@@ -319,7 +319,7 @@ bool _simulate8Castle_third(uint rng, LavaBubble bubbleA, LavaBubble bubbleB, bo
 		if (success) return true;
 	}
 
-	if (unchosen && !didFirstDj) currentChoice->action = RngAction::Unchosen;
+	if (unchosen && !didSecondDj) currentChoice->action = RngAction::Unchosen;
 	return false;
 }
 bool _simulate8Castle_second(uint rng, LavaBubble bubbleA, bool didFirstDj, RngChoice* currentChoice)
@@ -347,7 +347,7 @@ bool _simulate8Castle_second(uint rng, LavaBubble bubbleA, bool didFirstDj, RngC
 		doRng = bubbleB.frameAdvance(doRng);
 		currentChoice->frame = 781;
 		currentChoice->action = RngAction::Do;
-		bool success = _simulate8Castle_third(doRng, bubbleA, bubbleB, didFirstDj, nextChoice);
+		bool success = _simulate8Castle_third(doRng, bubbleA, bubbleB, true, nextChoice);
 		if (success) return true;
 	}
 	if (unchosen || didFirstDj || currentChoice->action == RngAction::Skip)
@@ -361,7 +361,7 @@ bool _simulate8Castle_second(uint rng, LavaBubble bubbleA, bool didFirstDj, RngC
 			currentChoice->action = RngAction::Skip;
 			choiceToPass = nextChoice;
 		}
-		bool success = _simulate8Castle_third(skipRng, bubbleA, bubbleB, didFirstDj, choiceToPass);
+		bool success = _simulate8Castle_third(skipRng, bubbleA, bubbleB, false, choiceToPass);
 		if (success) return true;
 	}
 
@@ -1299,7 +1299,7 @@ uint _simulate5GhostMain(uint rng)
 		rng = broozerC.frameAdvance(rng);
 	}
 	rng = broozerB.endAttack(rng);
-	for (; frame < 295; frame++)
+	for (; frame < 294; frame++)
 	{
 		rng = bg.advanceState(rng);
 		rng = broozerB.frameAdvance(rng);
@@ -1337,6 +1337,21 @@ uint _simulate5GhostMain(uint rng)
 	}
 	Broozer broozerG = Broozer(0x148000, false); // broozer on stairs
 	rng = broozerA.startWalking(rng);
+	for (; frame < 389; frame++)
+	{
+		rng = bg.advanceState(rng);
+		rng = broozerB.frameAdvance(rng);
+		rng = broozerA.frameAdvance(rng);
+		rng = broozerC.frameAdvance(rng);
+		rng = broozerG.frameAdvance(rng);
+	}
+	rng = bg.advanceState(rng);
+	rng = nsmbStep(rng); // wall jump
+	rng = broozerB.frameAdvance(rng);
+	rng = broozerA.frameAdvance(rng);
+	rng = broozerC.frameAdvance(rng);
+	rng = broozerG.frameAdvance(rng);
+	frame++;
 	for (; frame < 403; frame++)
 	{
 		rng = bg.advanceState(rng);
